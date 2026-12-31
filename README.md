@@ -54,11 +54,15 @@ There is no luck: no dice, no draws. The same attack always gives the same resul
 - **A charge bonus**, for those who attack at a run.
 - **Strengths and weaknesses**. Spears stop horses from the front. To break them with cavalry, pin them first, then ride round. Axes break heavy armour. Javelins bring down elephants.
 - **Experience**. A unit that wins a fight earns a chevron: more morale, more stamina, and it holds on longer when few men are left.
+- **Range**. Longbows shoot the furthest, then bows, crossbows and slings, then javelins. A dashed red line shows how far a unit shoots. Horse archers and light horse shoot, then ride away.
+
+**Protect your general: if he falls, the battle is over.**
 
 A unit runs away when its morale falls to zero, or when too few men are left. The small round compass on each block shows where it looks: go round it and strike from the side or behind.
 
 The ground decides a lot:
 
+- **Rivers, lakes, ravines and high mountains**: nobody crosses them, except by a bridge.
 - **Hills**: you see further and fight better from above, but climbing tires your men.
 - **Fatigue**: marching fast, climbing, mud and fighting tire a unit. Tired units (amber drop) and exhausted ones (red drops) strike with less force. Let them rest.
 - **Sight**: woods and hills hide troops. Dark cells are places nobody on your side can see.

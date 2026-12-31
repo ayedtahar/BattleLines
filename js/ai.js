@@ -5,10 +5,13 @@ function cellValue(E,u,p){
   const enemyCamp=campOf(BATTLES[E.b],1-u.c), nearest=enemies.length?Math.min(...enemies.map(v=>dist(p,v.p))):dist(p,enemyCamp);
   const around=neighbours(p).map(j=>unitAt(E,j)).filter(v=>v&&v!==u), near=around.filter(v=>v.c!==u.c).length, linked=around.length-near;
   const hold=BATTLES[E.b].hold===u.c&&!T.mounted&&nearest>1; /* an army told to hold waits on its hill */
-  let n=((LEVEL[s]||0)*(hold?6:2)+(s==='r'?-4:s==='m'?-2:WOODS.includes(s)?(T.mounted||T.closeOrder?-2:1):STAKES.includes(s)&&!T.mounted?2:0)-(T.weapon==='pike'&&s!=='.'?3:0));
-  if(u.t==='general') return n-Math.abs(nearest-3)*2-near*12+Math.min(3,linked)*3;
+  let n=((LEVEL[s]||0)*(hold?6:2)+(s==='m'?-2:WOODS.includes(s)?(T.mounted||T.closeOrder?-2:1):STAKES.includes(s)&&!T.mounted?2:0)-(T.weapon==='pike'&&s!=='.'?3:0));
+  if(u.t==='general'){ /* everything is lost with him: he stays behind his men, away from whoever could reach him */
+    const danger=enemies.filter(v=>dist(p,v.p)<=Math.max(TYPES[v.t].mv+1,reach(E,v.t,v.p,p))).length;
+    return n-Math.abs(nearest-4)*2-near*14-Math.max(0,danger-linked)*3+Math.min(4,linked)*3;
+  }
   const weak=u.men<u.max.men*.45||u.morale<30;
-  if(T.range) n-=Math.abs(nearest-T.range)*2+near*5;
+  if(T.range) n-=Math.abs(nearest-T.range-(u.a===2?1:0))*2+near*5;
   else if(weak) n+=Math.min(nearest,4)*1.5-near*3;
   else n-=nearest*(hold?.4:2.2)+Math.max(0,near-1)*3;
   if(T.line) n+=Math.min(3,linked)*1.3;
@@ -22,8 +25,8 @@ function cellValue(E,u,p){
 }
 function strikeValue(E,u,v,o){
   const x=forecast(E,u,v,o), g=v.t==='general';
-  const cost=x.back?x.back.men/u.max.men*4*(u.t==='general'?30:6.5)+x.back.morale*.12+(x.fell?25:0):0;
-  return x.men/v.max.men*36+Math.min(x.morale,v.morale)*.15+(x.killed?(g?45:22):0)+(x.pushed?5:0)+(x.promoted==='attacker'?1.5:x.promoted?-1.5:0)-cost+1;
+  const cost=x.back?x.back.men/u.max.men*4*(u.t==='general'?30:6.5)+x.back.morale*.12+(x.fell?(u.t==='general'?500:25):0):0;
+  return x.men/v.max.men*(g?55:36)+Math.min(x.morale,v.morale)*.15+(x.killed?(g?500:22):0)+(x.pushed?5:0)+(x.promoted==='attacker'?1.5:x.promoted?-1.5:0)-cost+1;
 }
 /* noise is only used by the tests, to see many different games: in the real game the computer never draws lots */
 function chooseMove(real,noise){

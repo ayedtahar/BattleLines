@@ -22,12 +22,19 @@ function build(){
   const B=BATTLES[E.b], [x,y,w,h]=VB, r=document.documentElement;
   r.querySelector('#colors').textContent=B.colors.map(([e,o,k],c)=>`.c${c}{--e:${e};--o:${o};--k:${k}}`).join('');
   $('board').setAttribute('viewBox',VB.join(' '));
-  $('board').innerHTML=`<defs>${SYMBOLS}<clipPath id="field"><rect x="${x+14}" y="${y+14}" width="${w-28}" height="${h-28}" rx="6"/></clipPath>
+  $('board').innerHTML=`<defs>${SYMBOLS}${SLINGER}<clipPath id="field"><rect x="${x+14}" y="${y+14}" width="${w-28}" height="${h-28}" rx="6"/></clipPath>
     <linearGradient id="wood" x2="1" y2="1"><stop stop-color="#94602f"/><stop offset="1" stop-color="#5d3617"/></linearGradient></defs>
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="url(#wood)"/><rect x="${x+11}" y="${y+11}" width="${w-22}" height="${h-22}" rx="8" fill="#2f1a0a"/>
     ${[[x+12,y+12],[x+w-12,y+12],[x+12,y+h-12],[x+w-12,y+h-12]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="8" fill="#e0b953" stroke="#6d4a16" stroke-width="2"/>`).join('')}
     <g clip-path="url(#field)"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${B.ground[0]}"/>${terrain(E.b)}</g>
-    <g id="shade"></g><g id="cells"></g><polygon id="cursor" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="6 5"/><g id="units"></g><g id="effects"></g>`;
+    <g id="shade"></g><g id="cells"></g><g id="range"></g><polygon id="cursor" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="6 5"/><g id="units"></g><g id="effects"></g>`;
+}
+/* the outline of a group of cells */
+function rangeLine(cells){
+  const inside=new Set(cells), side=(i,k)=>ADJACENT[i][k]; let d='';
+  for(const i of cells){const [x,y]=xy(i), P=n=>{const a=(n*60-30)*Math.PI/180;return `${(x+R*Math.cos(a)).toFixed(1)} ${(y+R*Math.sin(a)).toFixed(1)}`;};
+    [[1,0],[5,1],[4,2],[0,3],[2,4],[3,5]].forEach(([k,n])=>{if(!inside.has(side(i,k))) d+=`M${P(n)}L${P(n+1)}`;});}
+  return `<path d="${d}"/>`;
 }
 function render(){
   const u=unitById(selected), canPlay=humanTurn(), B=BATTLES[E.b];
@@ -35,6 +42,8 @@ function render(){
   const p=u&&canPlay&&u.c===E.side?reachable(E,u):new Map();
   $('cells').innerHTML=[...p.keys()].map(i=>{const [x,y]=xy(i), canHit=targets(E,{...u},i).length;
     return `<polygon points="${hexa(i,.92)}" fill="#fff6d8" fill-opacity=".42" stroke="#fff6d8" stroke-width="2.500"/><circle cx="${x}" cy="${y}" r="${canHit?9:6}" fill="${canHit?'#c8281a':'#5a3a14'}"/>`;}).join('');
+  /* how far the selected unit shoots from where it stands */
+  $('range').innerHTML=u&&canPlay&&!handover&&TYPES[u.t].range?rangeLine([...Array(CELLS).keys()].filter(i=>i===u.p||dist(u.p,i)<=reach(E,u.t,u.p,i))):'';
   $('cursor').setAttribute('points',hexa(cursor,.95));
   /* what nobody on your side can see */
   $('shade').innerHTML=handover?'':[...Array(CELLS).keys()].filter(i=>!lit(i)).map(i=>`<polygon points="${hexa(i,1.01)}"/>`).join('');
@@ -73,7 +82,7 @@ function turnView(u){
   const T=u&&TYPES[u.t], mine=u&&u.c===E.side&&canPlay;
   /* the buttons come first, always in the same place: right under the board on a phone */
   const plan=u&&v&&canPlay&&forecast(E,u,v); /* the result in one line, next to the button */
-  if(plan) h=`<p class="verdict sum">They lose <b>${count(v.men-plan.after[1].men)}</b>, you lose <b>${count(u.men-plan.after[0].men)}</b>. ${plan.killed?'They run away!':plan.pushed?'They fall back.':'They hold.'}${plan.fell?' Your unit runs away!':''}</p>`;
+  if(plan) h=`<p class="verdict sum">They lose <b>${count(v.men-plan.after[1].men)}</b>, you lose <b>${count(u.men-plan.after[0].men)}</b>. ${plan.killed?v.t==='general'?'Their commander is lost: you win!':'They run away!':plan.pushed?'They fall back.':'They hold.'}${plan.fell?u.t==='general'?' Your commander is lost: you lose the battle!':' Your unit runs away!':''}</p>`;
   h=`<div class="actions"><button data-a="undo" ${canPlay&&undoStack.length?'':'disabled'}>Undo</button><button data-a="attack" class="${v&&canPlay?'gold':''}" ${u&&v&&canPlay?'':'disabled'}>Attack</button><button data-a="end" class="${canPlay&&!E.orders?'gold':''}" ${canPlay?'':'disabled'}>End turn</button></div>`+h;
   if(mine&&!v){
     const g=T.line?[0,1].map(d=>linePlan(E,u,d).length):[0,0];
@@ -86,8 +95,8 @@ function turnView(u){
   if(unseen) h+=`<p>${unseen} enemy unit${unseen>1?'s are':' is'} out of sight. Dark cells are the places nobody on your side can see.</p>`;
   if(u&&!(v&&canPlay)){
     const c=mine?targets(E,u):[], canMove=mine&&reachable(E,u).size;
-    h+=`<div class="card">${thumb(u.t,u.c)}<h3>${unitName(u.t,u.c)}</h3><p>Moves ${speed(u)}${T.range?` · shoots up to ${T.range} cells`:''}${T.charge?` · charge +${T.charge}%`:''}.<br>${groundName(u.p)}${inCloseOrder(E,u)?', close ranks':''}, ${breath(u)}${mine&&!visible(E,u,1-u.c)?', <b>hidden from the enemy</b>':''}.</p>${bars(u)}${u.xp?`<p class="advice"><svg class="stripes" viewBox="-8 ${-3-u.xp*7} 16 ${u.xp*7+12}" aria-hidden="true">${chevrons(u.xp)}</svg><b>${EXPERIENCE[u.xp]}.</b> ${u.xp} chevron${u.xp>1?'s':''}: loses ${Math.round(steady(u)*100)}% less morale, and fights on until ${Math.round((TOO_FEW-GRIT*u.xp)*100)}% of its men are left.</p>`:''}${advice(u.t)}</div>`;
-    if(mine) h+=`<p>${c.length?'Tap an enemy ringed in red to attack it'+(canMove?', or a light cell to move.':'.'):canMove?'Tap a light cell. A red dot means you can attack from there.':'This unit can do nothing more this turn.'}</p>`;
+    h+=`<div class="card">${thumb(u.t,u.c)}<h3>${unitName(u.t,u.c)}</h3><p>Moves ${speed(u)}${T.range?` · shoots up to ${T.range} cells${T.skirmish?', then can move away':''}`:''}${T.charge?` · charge +${T.charge}%`:''}.<br>${groundName(u.p)}${inCloseOrder(E,u)?', close ranks':''}, ${breath(u)}${mine&&!visible(E,u,1-u.c)?', <b>hidden from the enemy</b>':''}.</p>${bars(u)}${u.xp?`<p class="advice"><svg class="stripes" viewBox="-8 ${-3-u.xp*7} 16 ${u.xp*7+12}" aria-hidden="true">${chevrons(u.xp)}</svg><b>${EXPERIENCE[u.xp]}.</b> ${u.xp} chevron${u.xp>1?'s':''}: loses ${Math.round(steady(u)*100)}% less morale, and fights on until ${Math.round((TOO_FEW-GRIT*u.xp)*100)}% of its men are left.</p>`:''}${advice(u.t)}</div>`;
+    if(mine) h+=`<p>${c.length?'Tap an enemy ringed in red to attack it'+(canMove?', or a light cell to move.':'.'):canMove?u.a===2?'They have shot, and can still move away: tap a light cell.':'Tap a light cell. A red dot means you can attack from there.':'This unit can do nothing more this turn.'}</p>`;
     else h+=`<p>${T.note}</p>`;
   }
   if(u&&v&&canPlay){
@@ -115,7 +124,7 @@ function endView(){
   const B=BATTLES[E.b], g=E.over.g, q=E.over.cause==='night';
   const title=g<0?'Nobody wins':twoPlayers?`${B.leaders[g]} wins`:g?'Defeat':'Victory';
   const next=Object.keys(BATTLES)[Object.keys(BATTLES).indexOf(E.b)+1];
-  return `<h2 style="font-size:36px">${title}</h2><p>${q?'Night parts the armies.':`${B.peoples[1-g]}: morale breaks on turn ${E.turn} and the army runs.`}</p>
+  return `<h2 style="font-size:36px">${title}</h2><p>${q?'Night parts the armies.':E.over.cause==='general'?`${B.leaders[1-g]} ${E.over.fled?'flees':'falls'} on turn ${E.turn}. Without a commander, the army gives up.`:`${B.peoples[1-g]}: morale breaks on turn ${E.turn} and the army runs.`}</p>
   <div class="combat"><ul>${[0,1].map(c=>`<li><span>${B.peoples[c]}, losses</span><b>${count(E.losses[c])}</b></li><li><span>${B.peoples[c]}, units standing</span><b>${E.u.filter(u=>u.c===c).length}</b></li>`).join('')}</ul></div>
   <div class="brief"><h3>What really happened</h3><p>${B.past}</p></div>
   ${!g&&!twoPlayers&&next?`<button class="gold" data-a="nextBattle" data-v="${next}">Next battle: ${BATTLES[next].name}</button>`:''}
@@ -162,10 +171,10 @@ function tapCell(i){
 }
 function strike(){
   const u=unitById(selected), v=unitById(target); if(!humanTurn()||!u||!v) return;
-  undoStack=[]; const e=attack(E,u,v); selected=target=null; showFight(e); if(E.over) finish();
+  undoStack=[]; const e=attack(E,u,v); target=null; selected=!E.over&&u.a===2&&reachable(E,u).size?u.id:null; showFight(e); if(E.over) finish();
 }
 const moveSound=u=>play(TYPES[u.t].mounted||u.t==='general'?'gallop':'march');
-function finish(){announce(E.over.g<0?'Night falls':`${BATTLES[E.b].peoples[1-E.over.g]}: the army breaks`,1800);}
+function finish(){announce(E.over.g<0?'Night falls':E.over.cause==='general'?`${BATTLES[E.b].leaders[1-E.over.g]} ${E.over.fled?'flees':'falls'}! The battle is over`:`${BATTLES[E.b].peoples[1-E.over.g]}: the army breaks`,1800);}
 async function passTurn(){
   if(!humanTurn()) return;
   selected=target=lastFight=null; undoStack=[]; switchSide(); if(twoPlayers&&!E.over){handover=true;render();return;} await next();
@@ -216,21 +225,22 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&selected!==null&&!$('rules')
 const showSound=()=>{$('sound').setAttribute('aria-pressed',soundOn);}; showSound();
 $('sound').onclick=()=>{setSound(!soundOn);showSound();};
 $('start').onclick=()=>{if(!handover) return begin(choice);handover=false;render();announce(`${BATTLES[E.b].leaders[E.side]} to play`,900);}; $('menu-open').onclick=openMenu; $('rules-open').onclick=()=>$('rules').showModal(); $('rules-close').onclick=()=>$('rules').close();
-$('rules-body').innerHTML=`<p>Break the enemy’s morale before yours breaks. Each unit that runs away costs one point, a general two. Ending your turn on the enemy camp costs them one as well. On turn ${NIGHTFALL} night falls, and the army that kept more of its morale wins.</p>
-<h3>Giving orders</h3><ul><li>You have ${ORDERS} orders per turn. One order lets a unit move, then attack.</li><li>“Advance the line” moves all the line infantry standing side by side, for two orders. Any of them can then attack for one more order.</li><li>A unit stops when it meets an enemy, when it climbs, and when it enters a wood, a river or mud. Units can pass through friends. Nobody crosses deep water or a ravine.</li></ul>
+$('rules-body').innerHTML=`<p>Break the enemy’s morale before yours breaks. Each unit that runs away costs one point. <b>If a general falls or flees, his army gives up at once and the battle is over.</b> Ending your turn on the enemy camp costs them one as well. On turn ${NIGHTFALL} night falls, and the army that kept more of its morale wins.</p>
+<h3>Giving orders</h3><ul><li>You have ${ORDERS} orders per turn. One order lets a unit move, then attack.</li><li>“Advance the line” moves all the line infantry standing side by side, for two orders. Any of them can then attack for one more order.</li><li>A unit stops when it meets an enemy, when it climbs, and when it enters a wood or mud. Units can pass through friends. Nobody crosses a river, a lake, a ravine or a high mountain. The only way over a river is a bridge.</li></ul>
 <h3>The numbers of a unit</h3><ul><li>There is no luck in this game. The same attack always gives the same result, and you see it before you attack.</li><li><b>Men</b>: fewer men, weaker attack. The cream bar on each block.</li><li><b>Morale</b>: courage. The green bar on each block, red when it is nearly gone.</li><li><b>Armour</b> stops part of every blow. <b>Weapons</b> give the force of the attack. Both wear out as they are used.</li><li><b>Stamina</b>: spent by running, climbing and fighting.</li><li><b>Charge</b>: extra force for a unit that attacks after a run on open ground.</li><li>A unit <b>runs away</b> when its morale reaches 0, or when fewer than a quarter of its men are left. Its neighbours lose morale when they see it.</li></ul>
 <h3>Fighting</h3><ul><li>Each weapon is good against some enemies and bad against others. Spears stop horses from the front. Swords get past spears. Axes break heavy armour. Javelins bring down elephants.</li><li><b>Front, side and back</b>: the small round compass on each block shows where it looks. From the side: +25%. From behind: +60%, and it cannot strike back. “From behind” means that you got past the line, into the ground the unit is defending.</li><li><b>Horsemen against spears and pikes</b>: from the front there is no charge, and the horses are hit first. From the side, some of the spears turn in time, unless another of your units already holds the enemy, or it is an ambush. So pin them first, then send the horsemen round.</li><li>A unit looks where it walks or strikes. At the end of its turn it turns towards the nearest enemy, but infantry in a line keeps the line until an enemy touches it.</li><li>A unit that loses ${SHOCK} morale in one attack falls back. With nowhere to go, it loses 15 more.</li><li>Otherwise it strikes back, with 30% less force. Nobody strikes back at shooters.</li></ul>
+<h3>Shooting</h3><ul><li>Each kind of shooter has its own range: longbows 5 cells, bows, crossbows, slings and steppe horse archers 4, mamluks, Persian archers and light horse with javelins 3, javelins thrown on foot 2. The dashed red line shows it when you tap a unit.</li><li>Beyond 2 cells, each cell takes 10% off the force. Every volley uses up arrows, and so weapons.</li><li>Horse archers, light horse, slingers and skirmishers can <b>shoot, then move away</b> with the same order. Crossbowmen cannot shoot in a turn when they move.</li></ul>
 <h3>Experience</h3><ul><li>A unit that wins a fight earns a <b>chevron</b>, three at most. The attacker wins if the enemy runs or falls back. The defender wins if it holds and costs the attacker a larger share of his men.</li><li>Each chevron gives +${BONUS} morale and +${BONUS} stamina at once.</li><li>Veterans resist hard attacks, most of all when few of them are left. Each chevron saves ${STEADY*100}% of the morale they would lose, ${STEADY*200}% once half their men are gone. They also fight on longer before running: until 20%, 15%, then 10% of their men are left.</li></ul>
 <h3>High ground</h3><ul><li><b>Attacking uphill</b>: −25%. <b>Attacking downhill</b>: +20%. Bows and javelins reach one cell further from above.</li><li>From a hill you see over woods and smaller hills.</li></ul>
-<h3>Fatigue</h3><ul><li>Climbing, crossing water or mud, moving at full speed and fighting all cost stamina. Heavy armour tires twice as fast uphill and in mud.</li><li>One amber drop: <b>tired</b>, −20%. Two red drops: <b>exhausted</b>, −40% and one cell slower.</li><li>A unit that does nothing for a turn, out of contact, gets back 12 stamina and 5 morale. Reforming the ranks helps more.</li></ul>
+<h3>Fatigue</h3><ul><li>Climbing, crossing mud, moving at full speed and fighting all cost stamina. Heavy armour tires twice as fast uphill and in mud.</li><li>One amber drop: <b>tired</b>, −20%. Two red drops: <b>exhausted</b>, −40% and one cell slower.</li><li>A unit that does nothing for a turn, out of contact, gets back 12 stamina and 5 morale. Reforming the ranks helps more.</li></ul>
 <h3>Sight and ambush</h3><ul><li>Woods and hills hide what is behind them. Dark cells are out of your sight, and enemies there are not shown.</li><li>Troops inside a wood are seen only from the next cell, or from two cells by someone higher. The crossed eye marks your units the enemy cannot see.</li><li><b>Ambush</b>: a unit that begins its order hidden strikes with 25% more force, and its target cannot strike back. After fighting, it needs a quiet turn to disappear again.</li><li>The computer obeys the same rules: it only knows what its own units can see.</li></ul>
-<h3>Position</h3><ul><li><b>Friends around the target</b>: +10% for each, two at most.</li><li><b>Close ranks</b>: −20% against the front of line infantry standing between two neighbours.</li><li><b>Wood</b>: −25% against whoever stands in it, and −30% more for horses. <b>River, mud</b>: −25% when attacking from it. <b>Stakes</b>: −50% for horses.</li><li><b>General</b>: the units beside him strike 15% harder and lose less morale.</li></ul>
-<h3>The pieces</h3><div class="pieces">${Object.entries(TYPES).map(([t,T],i)=>`<div class="card">${thumb(t,i%2)}<h3>${T.name}</h3><p>${T.note}</p>${bars({t,...T,max:T})}<p class="advice">Moves ${T.mv}${T.range?`, shoots up to ${T.range} cells`:''}${T.charge?`, charge +${T.charge}%`:''}.</p>${advice(t)}</div>`).join('')}</div>`;
+<h3>Position</h3><ul><li><b>Friends around the target</b>: +10% for each, two at most.</li><li><b>Close ranks</b>: −20% against the front of line infantry standing between two neighbours.</li><li><b>Wood</b>: −25% against whoever stands in it, and −30% more for horses. <b>Mud</b>: −25% when attacking from it. <b>Stakes</b>: −50% for horses.</li><li><b>General</b>: the units beside him strike 15% harder and lose less morale.</li></ul>
+<h3>The pieces</h3><div class="pieces">${Object.entries(TYPES).map(([t,T],i)=>`<div class="card">${thumb(t,i%2)}<h3>${T.name}</h3><p>${T.note}</p>${bars({t,...T,max:T})}<p class="advice">Moves ${T.mv}${T.range?`, shoots up to ${T.range} cells${T.skirmish?', then can move away':''}`:''}${T.charge?`, charge +${T.charge}%`:''}.</p>${advice(t)}</div>`).join('')}</div>`;
 
 /* ---- resume a saved game ---- */
 function start(){
   let d; try{d=JSON.parse(localStorage.getItem(SAVE_KEY));}catch{}
-  if(d?.E&&BATTLES[d.E.b]) {({E,logLines,menu,twoPlayers,choice,handover}=d);for(const u of E.u) u.xp??=0;} else E=newGame(choice);
+  if(d?.E&&BATTLES[d.E.b]&&!d.E.u.some(u=>CLOSED.includes(ground(d.E,u.p)))) {({E,logLines,menu,twoPlayers,choice,handover}=d);for(const u of E.u) u.xp??=0;} else E=newGame(choice);
   build(); render(); next();
 }
 start();
