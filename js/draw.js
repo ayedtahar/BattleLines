@@ -45,7 +45,7 @@ const SYMBOLS=`
 const RANKS={4:[[-14,-7],[13,-7],[-11,8],[16,8]],3:[[2,-9],[-14,7],[16,7]],2:[[-12,3],[14,3]],1:[[1,2]]};
 
 function piece(u){
-  const T=TYPES[u.t], big=['elephant','general','chariot'].includes(u.t), n=big?1:u.f;
+  const T=TYPES[u.t], big=['elephant','general','chariot'].includes(u.t), n=big?1:Math.max(1,Math.ceil((T.mounted||T.men<=600?3:4)*u.men/u.max.men)), tired=fatigue(u);
   const art=u.t==='general'?(E&&BATTLES[E.b].generals?.[u.c])||'general':(E&&BATTLES[E.b].art?.[u.c]?.[u.t])||u.t;
   const k=({elephant:.88,general:.9,chariot:.95})[u.t]||(T.mounted?.82:.98);
   const pts=big?[[art==='banner'?-10:u.t==='general'?3:-2,7]]:RANKS[n];
@@ -53,9 +53,11 @@ function piece(u){
   <path d="M-36 6h72v16q0 6-6 6h-60q-6 0-6-6z" fill="var(--o)"/><rect x="-36" y="-12" width="72" height="31" rx="7" fill="var(--e)"/>
   <rect x="-33" y="-9.500" width="66" height="26" rx="5" fill="none" stroke="var(--k)" stroke-width="1.300" opacity=".75"/>
   ${pts.map(([x,y])=>`<ellipse cx="${x+2}" cy="${y+1}" rx="${big?26:T.mounted?15:9}" ry="3.500" fill="#1c1208" opacity=".4"/><use href="#s-${art}" transform="translate(${x},${y}) scale(${u.c&&T.mounted?-k:k},${k})"/>`).join('')}
-  ${[...Array(T.f).keys()].map(j=>`<circle cx="${(j-(T.f-1)/2)*11}" cy="23.500" r="3.200" fill="${j<u.f?'#ffe9a8':'#0d0805'}" stroke="#0d0805" stroke-width=".8"/>`).join('')}
-  ${u.e>=TIRED?`<path d="M33 14q6 8 0 11-6-3 0-11z" fill="${u.e>=EXHAUSTED?'#ff5a36':'#ffc04d'}" stroke="#0d0805" stroke-width="1.500"/>`+(u.e>=EXHAUSTED?'<path d="M25 14q6 8 0 11-6-3 0-11z" fill="#ff5a36" stroke="#0d0805" stroke-width="1.500"/>':''):''}`;
+  ${[['men',19.5,'#fff1c4'],['morale',25.5,u.morale<30?'#ff5a36':'#5fd08a']].map(([k,y,c])=>`<rect x="-31" y="${y}" width="${tired>1?52:62}" height="4.500" rx="1.500" fill="#0d0805"/><rect x="-30" y="${y+.8}" width="${((tired>1?50:60)*u[k]/u.max[k]).toFixed(1)}" height="2.900" rx="1" fill="${c}"/>`).join('')}
+  ${tired>1?`<path d="M33 14q6 8 0 11-6-3 0-11z" fill="${tired>2?'#ff5a36':'#ffc04d'}" stroke="#0d0805" stroke-width="1.500"/>`+(tired>2?'<path d="M26 14q6 8 0 11-6-3 0-11z" fill="#ff5a36" stroke="#0d0805" stroke-width="1.500"/>':''):''}`;
 }
+/* the way a unit looks: a small compass on the corner of its base */
+const facing=u=>`<g class="facing" transform="translate(34,-13) rotate(${-u.face})"><circle r="9.500" fill="#0d0805" stroke="#fff1c4" stroke-width="1.300"/><path d="M-5-5L7 0-5 5-2.500 0z" fill="#fff1c4"/></g>`;
 /* shown on your own units that the enemy cannot see */
 const HIDDEN='<g class="hidden"><circle cx="-33" cy="-13" r="10" fill="#1c2a10" stroke="#cfe3a0" stroke-width="1.500"/><path d="M-39-13q6-7 12 0-6 7-12 0z" fill="none" stroke="#cfe3a0" stroke-width="1.600"/><path d="M-39-7l12-12" stroke="#cfe3a0" stroke-width="2"/></g>';
 
@@ -107,5 +109,4 @@ function terrain(k){
   s+=all.map(i=>`<polygon points="${hexa(i)}" fill="none" stroke="#33260f" stroke-opacity=".32" stroke-width="1.500"/>`).join('');
   return s;
 }
-const dieFace=(n,ok)=>`<svg viewBox="0 0 30 30" class="die${ok?' ok':''}" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="6"/>${({1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]})[n].map(p=>`<circle cx="${8+(p%3)*7}" cy="${8+Math.floor(p/3)*7}" r="2.600"/>`).join('')}</svg>`;
-const thumb=(t,c)=>`<svg class="thumb c${c}" viewBox="-46 -62 92 96" aria-hidden="true">${piece({t,c,f:TYPES[t].f})}</svg>`;
+const thumb=(t,c)=>`<svg class="thumb c${c}" viewBox="-46 -62 92 96" aria-hidden="true">${piece({t,c,...TYPES[t],max:TYPES[t]})}</svg>`;

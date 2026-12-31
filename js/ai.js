@@ -5,9 +5,9 @@ function cellValue(E,u,p){
   const enemyCamp=campOf(BATTLES[E.b],1-u.c), nearest=enemies.length?Math.min(...enemies.map(v=>dist(p,v.p))):dist(p,enemyCamp);
   const around=neighbours(p).map(j=>unitAt(E,j)).filter(v=>v&&v!==u), near=around.filter(v=>v.c!==u.c).length, linked=around.length-near;
   const hold=BATTLES[E.b].hold===u.c&&!T.mounted&&nearest>1; /* an army told to hold waits on its hill */
-  let n=((LEVEL[s]||0)*(hold?6:2)+(s==='r'?-4:s==='m'?-2:WOODS.includes(s)?(T.mounted||T.closeOrder?-2:1):STAKES.includes(s)&&!T.mounted?2:0)-(T.pike&&s!=='.'?3:0));
+  let n=((LEVEL[s]||0)*(hold?6:2)+(s==='r'?-4:s==='m'?-2:WOODS.includes(s)?(T.mounted||T.closeOrder?-2:1):STAKES.includes(s)&&!T.mounted?2:0)-(T.weapon==='pike'&&s!=='.'?3:0));
   if(u.t==='general') return n-Math.abs(nearest-3)*2-near*12+Math.min(3,linked)*3;
-  const weak=u.f<=T.f/2;
+  const weak=u.men<u.max.men*.45||u.morale<30;
   if(T.range) n-=Math.abs(nearest-T.range)*2+near*5;
   else if(weak) n+=Math.min(nearest,4)*1.5-near*3;
   else n-=nearest*(hold?.4:2.2)+Math.max(0,near-1)*3;
@@ -22,20 +22,22 @@ function cellValue(E,u,p){
 }
 function strikeValue(E,u,v,o){
   const x=forecast(E,u,v,o), g=v.t==='general';
-  return x.loss*9+x.killed*(g?45:22)+x.pushed*5-x.riposte*(u.t==='general'?30:u.f<=1?14:6.5)+1;
+  const cost=x.back?x.back.men/u.max.men*4*(u.t==='general'?30:6.5)+x.back.morale*.12+(x.fell?25:0):0;
+  return x.men/v.max.men*36+Math.min(x.morale,v.morale)*.15+(x.killed?(g?45:22):0)+(x.pushed?5:0)-cost+1;
 }
-function chooseMove(real){
+/* noise is only used by the tests, to see many different games: in the real game the computer never draws lots */
+function chooseMove(real,noise){
   const E=known(real,real.side);
-  let best=null; const consider=(s,c)=>{if(!best||s>best.s) best={s,...c};};
+  let best=null; const consider=(s,c)=>{if(noise) s+=noise()*2; if(!best||s>best.s) best={s,...c};};
   for(const u of E.u.filter(x=>x.c===E.side&&!x.w)){
-    const here=cellValue(E,u,u.p), price=orderCost(E,u)*.4, weary=Math.max(0,u.e-TIRED+1)*1.3;
+    const here=cellValue(E,u,u.p), price=orderCost(E,u)*.4, weary=[0,.4,2.6,5][fatigue(u)];
     for(const v of targets(E,u)) consider(strikeValue(E,u,v)-price,{k:'strike',u:u.id,v:v.id});
     for(const [p,m] of reachable(E,u)){
       const gain=cellValue(E,u,p)-here; let blow=0;
       for(const v of targets(E,u,p)) blow=Math.max(blow,strikeValue(E,u,v,{de:p,m}));
       consider(gain+blow*.97-price-(blow?weary/2:weary),{k:'advance',u:u.id,p});
     }
-    if(canReform(E,u)) consider((TYPES[u.t].f-u.f)*3-1,{k:'regroup',u:u.id});
+    if(canReform(E,u)) consider((u.max.morale-u.morale)/9+(u.max.stamina-u.stamina)/14-2,{k:'regroup',u:u.id});
     if(TYPES[u.t].line) for(const d of [0,1]){
       const plan=linePlan(E,u,d); if(plan.length<3) continue;
       let s=0; for(const [id,j] of plan){const x=E.u.find(y=>y.id===id);s+=cellValue(E,x,j)-cellValue(E,x,x.p);}
@@ -45,13 +47,13 @@ function chooseMove(real){
   return best&&best.s>.3?best:null;
 }
 /* plays one move; returns the event, or null when the turn is over */
-function playMove(E,rng){
+function playMove(E,noise){
   /* troops in ambush wait together until an enemy comes within reach, or they are found */
   const waiting=E.u.filter(u=>u.w&&u.c===E.side);
-  if(waiting.length&&(E.turn>=(BATTLES[E.b].wake||8)||waiting.some(u=>u.f<TYPES[u.t].f||E.u.some(v=>v.c!==u.c&&dist(u.p,v.p)<=Math.min(4,TYPES[u.t].mv+1)&&visible(E,v,u.c))))) for(const u of waiting) u.w=0;
-  const c=chooseMove(E); if(!c) return null;
+  if(waiting.length&&(E.turn>=(BATTLES[E.b].wake||8)||waiting.some(u=>u.men<u.max.men||E.u.some(v=>v.c!==u.c&&dist(u.p,v.p)<=Math.min(4,TYPES[u.t].mv+1)&&visible(E,v,u.c))))) for(const u of waiting) u.w=0;
+  const c=chooseMove(E,noise); if(!c) return null;
   const u=E.u.find(x=>x.id===c.u);
-  if(c.k==='strike') return {...c,combat:attack(E,u,E.u.find(x=>x.id===c.v),rng)};
+  if(c.k==='strike') return {...c,combat:attack(E,u,E.u.find(x=>x.id===c.v))};
   ({advance:()=>move(E,u,c.p),regroup:()=>reform(E,u),line:()=>advanceLine(E,u,c.d)})[c.k]();
   return c;
 }

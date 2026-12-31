@@ -1,5 +1,6 @@
 /* node tests/balance.js [games] [battle]
-   The computer plays both sides: checks the rules hold and measures how fair each battle is.
+   The game has no luck in it, so here the computer hesitates a little at random, to try many different games.
+   It plays both sides: checks the rules hold and measures how fair each battle is.
    With no battle named, all of them run, one process per processor core. */
 const fs=require('fs'),path=require('path'),N=+process.argv[2]||100,ONLY=process.argv[3];
 if(!ONLY){
@@ -14,10 +15,10 @@ new Function('N','k',src+`
   for(let i=0;i<N;i++){
     const E=newGame(k); let guard=0;
     while(!E.over){
-      let e; while(!E.over&&(e=playMove(E))){
+      let e; while(!E.over&&(e=playMove(E,Math.random))){
         if(e.combat) fights++;
         if(++guard>5000) throw Error('endless game '+k);
-        if(E.orders<0||new Set(E.u.map(u=>u.p)).size!==E.u.length||E.u.some(u=>u.f<1||u.f>TYPES[u.t].f)) throw Error('invalid state '+JSON.stringify(e));
+        if(E.orders<0||new Set(E.u.map(u=>u.p)).size!==E.u.length||E.u.some(u=>routs(u)||NUMBERS.some(n=>!Number.isInteger(u[n])||u[n]<0||u[n]>u.max[n]))) throw Error('invalid state '+JSON.stringify(e));
       }
       if(!E.over) endTurn(E);
     }

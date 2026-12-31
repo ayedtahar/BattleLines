@@ -6,13 +6,13 @@
    names: what each type was really called on that day, for [us, them]. labels: what a kind of ground really was.
    generals: how each commander is drawn. "banner" shows a standard and no person. leaderWorth: morale lost with the commander.
    hold: the side that waits instead of advancing. fog: how far anyone sees, until which turn. rain: bows shoot worse.
-   weary: fatigue at the start. thirst: the side that cannot rest. slow: a side caught on the march has fewer orders at first.
-   weakWings: the side whose wings start one weaker. defect: a kind of unit changes sides.
+   weary: stamina already lost at the start. quality: numbers that differ from TYPES for a kind of unit, for [us, them]. thirst: the side that cannot rest. slow: a side caught on the march has fewer orders at first.
+   weakWings: the side whose wings have poor morale. defect: a kind of unit changes sides.
    forces: estimates, all of them debated. past: what really happened, told at the end. */
 const RED=['#b32c22','#7c1a15','#f3c95c'], GREEN=['#1f6b45','#12442b','#f4ecd2'];
 const BATTLES={
   marathon:{
-    era:'Antiquity',name:'Marathon',date:'490 BC',level:'Medium',morale:[7,9],camps:[103,13],generals:['general','lord'],
+    era:'Antiquity',name:'Marathon',date:'490 BC',level:'Medium',morale:[6,10],camps:[103,13],generals:['general','lord'],
     leaders:['Miltiades','Datis'],peoples:['Athenians and Plataeans','Persians'],
     ground:['#a8a45a','#bab36c'],colors:[['#2b5f9e','#193c68','#f1e3b4'],['#8c3f7a','#58264c','#f3d27a']],
     names:[{hoplite:'Athenian hoplites'},{persian:'Persians and Saka',militia:'Levy infantry'}],labels:{m:'Marsh',w:'Sea'},
@@ -24,7 +24,7 @@ const BATTLES={
     map:['wwwwwwwww','m........','mm.......','mm.......','m........','.........','.........','.........','.......m.','h.......h','hh..f..hh','Hh.....hH'],
   },
   gaugamela:{
-    era:'Antiquity',name:'Gaugamela',date:'331 BC',level:'Medium',morale:[10,10],generals:['general','lord'],leaderWorth:[2,4],
+    era:'Antiquity',name:'Gaugamela',date:'331 BC',level:'Medium',morale:[11,12],generals:['general','lord'],leaderWorth:[2,4],
     leaders:['Alexander','Darius III'],peoples:['Macedonians','Persians'],
     ground:['#c6a15f','#d5b377'],colors:[['#5b3b96','#38235f','#f3d680'],['#b0641c','#6e3c0e','#f6e3a8']],
     names:[{phalanx:'Macedonian phalanx',companion:'Companion cavalry',hoplite:'Hypaspists and allies',cavalry:'Thessalian cavalry',velite:'Agrianian javelins'},{persian:'Persian guards',hoplite:'Greek mercenaries',cataphract:'Bactrian and Saka horse',cavalry:'Persian cavalry',elephant:'Indian elephants'}],
@@ -36,13 +36,13 @@ const BATTLES={
     map:['.........','.........','.........','.........','.........','.........','.........','.........','.........','.........','h.......h','hh.....hh'],
   },
   trasimene:{
-    era:'Antiquity',name:'Lake Trasimene',date:'217 BC',level:'Easy',morale:[9,11],camps:[94,27],
+    era:'Antiquity',name:'Lake Trasimene',date:'217 BC',level:'Easy',morale:[8,12],camps:[94,27],
     leaders:['Hannibal','Flaminius'],peoples:['Carthage','Rome'],
     ground:['#8b9a50','#9dac60'],colors:[['#3d3a82','#24224f','#f0e2b8'],RED],
     names:[{punic:'African veterans',warrior:'Gauls',velite:'Balearic slingers',cavalry:'Gallic and Iberian horse',lighthorse:'Numidian horse'},{legion:'Cohorts on the march',velite:'Velites',cavalry:'Roman cavalry'}],labels:{w:'Lake Trasimene',F:'Wooded slopes'},
     forces:['about 50,000','about 30,000'],fog:{sight:3,until:5},slow:{c:1,until:2,orders:3},wake:2,
     text:'Morning fog. A Roman army marches along the lake in a long column. Your men are hidden in the woods above; only the Africans block the road ahead.',
-    tip:'Do not show yourself too early. A unit that starts hidden in the woods strikes with one more die, and the enemy cannot strike back. The lake cuts off every retreat.',
+    tip:'Do not show yourself too early. A unit that starts hidden in the woods strikes harder, and the enemy cannot strike back. The lake cuts off every retreat.',
     past:'About 15,000 Romans died in three hours, many of them in the lake. It is one of the largest ambushes in history.',
     them:['CLLLLLLL.','CV.LGL.LV'],themRow:2,us:['........P','........P','.........','.........','....G....'],usRow:3,
     hidden:[['cavalry',0,0,6],['cavalry',0,1,7],['lighthorse',0,0,7],['warrior',0,2,6],['warrior',0,3,6],['warrior',0,4,7],['warrior',0,5,6],['warrior',0,6,6],['velite',0,3,7],['velite',0,6,7],['punic',0,7,6]],
@@ -98,7 +98,7 @@ const BATTLES={
     map:['r......hH','r.....hhh','.r.......','.r.......','.g.......','.r.......','.r...f...','r........','.r.......','r........','r...h....','r........'],
   },
   teutoburg:{
-    era:'Antiquity',name:'Teutoburg Forest',date:'AD 9',level:'Hard',morale:[9,9],camps:[76,4],
+    era:'Antiquity',name:'Teutoburg Forest',date:'AD 9',level:'Hard',morale:[8,9],camps:[76,4],
     leaders:['Varus','Arminius'],peoples:['Rome','Germanic tribes'],
     ground:['#6d7c40','#7c8a4c'],colors:[RED,['#4a5a2a','#2c3718','#e8d49a']],
     names:[{legion:'Cohorts of three legions',velite:'Light auxiliaries',cavalry:'Auxiliary horse'},{warrior:'Cherusci and allies',velite:'Javelin men'}],labels:{m:'Bog',F:'Wooded hill',f:'Wood'},
@@ -111,7 +111,7 @@ const BATTLES={
     map:['FFFF.FFFF','FFFhhhFFF','FFFFFFFFF','FFFFFFFFF','fff.f.fff','f...f...f','.........','.........','.........','.m..m..m.','mmm.mmmmm','mmmmmmmmm'],
   },
   yarmouk:{
-    era:'Early Islam',name:'Yarmouk',date:'636',level:'Medium',morale:[12,12],camps:[103,13],generals:['banner','lord'],
+    era:'Early Islam',name:'Yarmouk',date:'636',level:'Medium',morale:[12,14],camps:[103,13],generals:['banner','lord'],
     leaders:['Khalid ibn al-Walid','Vahan'],peoples:['Rashidun army','Byzantines'],
     ground:['#b89a5a','#c8ad6c'],colors:[GREEN,['#7a2466','#4c143f','#f0d27c']],
     names:[{foot:'Tribal infantry',archer:'Yemeni archers',rider:'Khalid’s mobile guard'},{spearman:'Byzantine and Armenian foot',cataphract:'Armoured cavalry',lighthorse:'Ghassanid Arabs',archer:'Archers'}],labels:{v:'Deep ravine',g:'Bridge'},
@@ -148,20 +148,20 @@ const BATTLES={
     map:['..f...f..','.........','.........','.........','.f......h','........h','rrr......','..rrgrgrr','.........','.........','.h.....f.','.........'],
   },
   tours:{
-    era:'Early Islam',name:'Tours and Poitiers',date:'732',level:'Medium',morale:[10,14],hold:0,generals:['lord','banner'],
+    era:'Early Islam',name:'Tours and Poitiers',date:'732',level:'Medium',morale:[11,14],hold:0,generals:['lord','banner'],
     leaders:['Charles Martel','Abd al-Rahman al-Ghafiqi'],peoples:['Franks','Umayyad army'],
     ground:['#7f8f45','#909f55'],colors:[['#2450a4','#142f66','#f1d679'],GREEN],
     names:[{wall:'Frankish shield wall',spearman:'Frankish spearmen',velite:'Axe throwers',cavalry:'Horsemen of Aquitaine'},{rider:'Arab and Berber cavalry',lighthorse:'Berber light horse',foot:'Infantry'}],
     forces:['15,000 to 30,000','20,000 to 25,000'],
     text:'Charles has chosen high ground among the trees and formed a solid block of infantry. The other army is mostly cavalry, and has to charge uphill.',
-    tip:'Stay on the hill and keep your ranks closed. Horses lose dice in the woods, on the slope and against your line. Rest whenever they fall back.',
+    tip:'Stay on the hill and keep your ranks closed. Horses are weak in the woods, on the slope and against your line. Rest whenever they fall back.',
     past:'The Franks stood “like a wall of ice”, says a chronicle. A rumour that the camp was being raided pulled the cavalry away, and Abd al-Rahman was killed.',
     them:['R.RRGRR.R','RRFFFFFRR','.N.A.A.N.'],us:['..V...V..','.XXXXXXX.','..SSGSS..'],
     reinforcements:[{turn:8,c:0,u:[['cavalry',0,3],['cavalry',0,2]],text:'Odo of Aquitaine’s horsemen threaten the enemy camp!'}],
     map:['.........','.........','..f......','.........','.........','f.......f','.........','f..f.f..f','.fhhhhhf.','fhhHHHhhf','fFhhhhhFf','ffF...Fff'],
   },
   talas:{
-    era:'Early Islam',name:'Talas',date:'751',level:'Hard',morale:[11,14],generals:['banner','lord'],
+    era:'Early Islam',name:'Talas',date:'751',level:'Hard',morale:[12,14],generals:['banner','lord'],
     leaders:['Ziyad ibn Salih','Gao Xianzhi'],peoples:['Abbasid army','Tang China'],
     ground:['#a6a05c','#b8b06f'],colors:[['#2b2b30','#121215','#efe6cf'],['#c23a2b','#7f2018','#f5dc8e']],
     names:[{foot:'Khurasani infantry',rider:'Khurasani cavalry',archer:'Archers'},{spearman:'Tang infantry',crossbow:'Tang crossbowmen',cavalry:'Ferghana cavalry',horsebow:'Karluk horse archers'}],labels:{r:'River Talas',g:'Ford'},
@@ -174,7 +174,7 @@ const BATTLES={
     map:['hh......r','h......r.','.......r.','.......r.','.......g.','.......r.','.......r.','.......r.','........r','........r','h.......r','hh......r'],
   },
   hastings:{
-    era:'Middle Ages',name:'Hastings',date:'1066',level:'Hard',morale:[11,9],hold:1,generals:['lord','lord'],
+    era:'Middle Ages',name:'Hastings',date:'1066',level:'Hard',morale:[12,9],hold:1,generals:['lord','lord'],
     leaders:['William','Harold'],peoples:['Normans','English'],
     ground:['#7f9448','#94a558'],colors:[RED,['#2b5a3a','#183723','#e9d9a2']],
     names:[{spearman:'Norman and Breton foot',knight:'Norman knights',archer:'Archers'},{wall:'Housecarls',warrior:'Fyrd, the local levy'}],labels:{m:'Marshy ground'},
@@ -186,7 +186,7 @@ const BATTLES={
     map:['ffff.ffff','fFhHHHhFf','fhHHHHHhf','.hhhhhhh.','.........','.........','.........','f........','..mm..m..','.........','.........','.........'],
   },
   hattin:{
-    era:'Middle Ages',name:'Hattin',date:'1187',level:'Easy',morale:[12,14],generals:['banner','lord'],weary:[0,4],thirst:1,
+    era:'Middle Ages',name:'Hattin',date:'1187',level:'Easy',morale:[12,14],generals:['banner','lord'],weary:[0,35],thirst:1,
     leaders:['Saladin','Guy of Lusignan'],peoples:['Ayyubids','Crusaders'],
     ground:['#c4a45c','#d2b572'],colors:[['#b8860f','#7a5706','#fff3cf'],['#8f2630','#5b141b','#f3ead4']],
     names:[{horsebow:'Turkish horse archers',mamluk:'Saladin’s mamluks',rider:'Kurdish and Arab horse',foot:'Volunteers'},{knight:'Knights and Templars',spearman:'Foot soldiers',horsebow:'Turcopoles',crossbow:'Crossbowmen'}],labels:{H:'The Horns of Hattin'},
@@ -204,7 +204,7 @@ const BATTLES={
     names:[{knight:'Castilian and Aragonese knights',spearman:'Military orders on foot',militia:'Town militias',crossbow:'Crossbowmen'},{wall:'The caliph’s guard',foot:'Almohad infantry',militia:'Volunteers',horsebow:'Horse archers',lighthorse:'Andalusian light horse'}],labels:{K:'Chained palisade'},
     forces:['12,000 to 14,000','20,000 to 30,000'],
     text:'Three Christian kings have crossed the mountains by a shepherd’s path. The caliph waits on a hill, behind a palisade guarded by his best men.',
-    tip:'The slope and the palisade cost you dice. Break the volunteers first, let your knights breathe, then take the hill from the sides.',
+    tip:'The slope and the palisade weaken every attack. Break the volunteers first, let your knights breathe, then take the hill from the sides.',
     past:'The first lines tired on the slope. The three kings then charged together with the reserve, and tradition says Sancho of Navarre broke the chains.',
     them:['..XXGXX..','.F.FFF.F.','NJJ.A.JJN','.H..A..H.'],us:['.U..U..U.','.SSSSSSS.','.KKJ.JKK.','..KKGKK..'],
     map:['hhKKKKKhh','hhhhhhhhh','.hhhhhhh.','..hhhhh..','f.......f','f.......f','...f.....','.........','.........','h.......h','hh.....hh','hhh...hhh'],
@@ -222,7 +222,7 @@ const BATTLES={
     map:['.........','.........','f........','.........','.........','.........','.........','m........','m.......m','.........','.........','rrrrgrrrr'],
   },
   ainjalut:{
-    era:'Middle Ages',name:'Ain Jalut',date:'1260',level:'Medium',morale:[11,13],generals:['banner','lord'],
+    era:'Middle Ages',name:'Ain Jalut',date:'1260',level:'Medium',morale:[11,14],generals:['banner','lord'],
     leaders:['Qutuz','Kitbuqa'],peoples:['Mamluks','Mongols'],
     ground:['#b3a35a','#c3b36c'],colors:[['#d3a51f','#8f6c0c','#5a1010'],['#3f5d8a','#253a5a','#e9dcc0']],
     names:[{mamluk:'Royal mamluks',lighthorse:'Baybars’ vanguard',foot:'Egyptian infantry',archer:'Archers'},{horsebow:'Mongol horse archers',cataphract:'Mongol lancers',cavalry:'Armenian and Georgian horse',spearman:'Syrian foot'}],art:[{},{horsebow:'steppe'}],labels:{F:'Wooded hillside'},
@@ -248,7 +248,7 @@ const BATTLES={
     map:['...hHh...','....h....','.........','.........','v.......v','v.......v','f.......v','ff......v','ff.......','f.......f','.........','rrrrrrrrr'],
   },
   agincourt:{
-    era:'Middle Ages',name:'Agincourt',date:'1415',level:'Medium',morale:[7,12],generals:['lord','lord'],
+    era:'Middle Ages',name:'Agincourt',date:'1415',level:'Medium',morale:[5,11],generals:['lord','lord'],
     leaders:['Henry V','Charles d’Albret'],peoples:['English','French'],
     ground:['#8c8f4a','#9d9c58'],colors:[RED,['#2450a4','#142f66','#f1d679']],
     names:[{longbow:'English and Welsh archers',manatarms:'English men-at-arms'},{manatarms:'French men-at-arms',knight:'French knights',crossbow:'Crossbowmen',spearman:'Foot soldiers'}],labels:{m:'Wet ploughland',k:'Sharpened stakes'},
