@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#4a1114;--bg2:#350a0d;--ink:#f6ead0;--soft:#dcbfa0;--gold:#e6be62;--line:#7d3631;
+:root{color-scheme:only dark;--bg:#4a1114;--bg2:#350a0d;--ink:#f6ead0;--soft:#dcbfa0;--gold:#e6be62;--line:#7d3631;
   --caps:'Cinzel',Georgia,serif;--serif:'EB Garamond',Georgia,serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
