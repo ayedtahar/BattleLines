@@ -50,4 +50,4 @@ With [Node.js](https://nodejs.org) installed:
 
 ## Credits
 
-The sounds are mixed from real recordings in [game-sound-effects](https://www.npmjs.com/package/game-sound-effects), all CC0 (free to use, no credit required). They come from Kenney, OpenGameArt and Freesound.
+The sounds are mixed from real recordings in [game-sound-effects](https://www.npmjs.com/package/game-sound-effects), all CC0 (free to use, no credit required). They come from Kenney, OpenGameArt and Freesound. The swords are [sword against sword](https://freesound.org/people/Fenodyrie/sounds/568790/) by Fenodyrie, also CC0.

@@ -1,22 +1,23 @@
 """Builds js/sound-data.js by layering real recordings into sound scenes.
 
     npm pack game-sound-effects      (997 recordings, all CC0) and unpack it
-    python3 tools/mix-sounds.py path/to/package/public/sounds
+    npm pack sfxbrew                 (for its CC0 sword recording) and unpack it elsewhere
+    python3 tools/mix-sounds.py game-sound-effects/public/sounds sfxbrew/samples
 
 Needs numpy and ffmpeg.
 """
 import base64, json, os, subprocess, sys, tempfile
 import numpy as np
-SRC, SR = sys.argv[1], 44100
+SRC, SWORDS, SR = sys.argv[1], sys.argv[2], 44100
 rng = np.random.default_rng(1066)
 cache = {}
 
-def load(name):
+def load(name, folder=SRC):
     if name not in cache:
-        raw = subprocess.run(['ffmpeg','-v','error','-i',f'{SRC}/{name}.mp3','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout
+        raw = subprocess.run(['ffmpeg','-v','error','-i',f'{folder}/{name}.mp3','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout
         x = np.frombuffer(raw, np.float32).astype(float)
         loud = np.flatnonzero(np.abs(x) > .02 * np.abs(x).max())
-        x = x[loud[0]:loud[-1] + 1]
+        if folder == SRC: x = x[loud[0]:loud[-1] + 1]
         cache[name] = x / np.abs(x).max()
     return cache[name]
 
@@ -112,11 +113,16 @@ s = Scene(14); s.add(crowd(0, 14), 0, .7); s.many(STEEL, 110, 0, 13.6, .5, (.8, 
 y = s.done(.6, fade=0); y = np.stack([low(y[:, c], 1500) for c in (0, 1)], 1); n = 2 * SR
 r = np.linspace(0, 1, n)[:, None]; y[:n] = y[:n] * np.sqrt(r) + y[-n:] * np.sqrt(1 - r); y = y[:-n]; out['ambience'] = y * .8 / np.abs(y).max()
 
-# weapons meeting: blades, steel and shields only, no voices behind them
-for take in (1, 2, 3):
-    s = Scene(1.6); s.add(pitch(load(SHIELD[take]), .75), 0, 1); s.add(pitch(load(STEEL[take]), 1), .01, 1)
-    for i in range(7): s.many(STEEL[:10] + [O + 'clang-4'], 2, .12 + i * .15, .2 + i * .15, .8, (.8, 1.25))
-    s.many(BLADE, 5, .05, 1.1, .7); s.many(SHIELD, 4, .2, 1.1, .7, (.7, 1)); out[f'weapons{take}'] = s.done(.1, fade=.3)
+# weapons meeting: a real recording of sword against sword, eight hits of 0.9 s, nothing mixed in.
+# Each hit is cut short so the steel cracks instead of ringing like a bell.
+def sword(i):
+    x = cut(load('sword-clash', SWORDS), i * .9, i * .9 + .5, .001); x = x[max(0, np.flatnonzero(np.abs(x) > .1 * np.abs(x).max())[0] - 60):]
+    x = x - low(x, 500); x *= np.exp(-np.maximum(0, np.arange(len(x)) / SR - .06) / .1)
+    return x / np.abs(x).max()
+for take, hits in enumerate([[(0, 0, 1)], [(2, 0, 1), (5, .34, .8)], [(7, 0, 1), (4, .27, .75), (3, .6, .95)]], 1):
+    s = Scene(hits[-1][1] + .5)
+    for i, t, v in hits: s.add(sword(i), t, v, rng.uniform(-.25, .25))
+    y = s.y * .89 / np.abs(s.y).max(); y[-2000:] *= np.linspace(1, 0, 2000)[:, None]; out[f'weapons{take}'] = y
 
 # the game uses only these; add a name here, and a play() call in js/game.js, to bring another scene back
 USED = ('march', 'gallop1', 'gallop2', 'line', 'weapons1', 'weapons2', 'weapons3')
@@ -124,7 +130,7 @@ data = {}
 for name in USED:
     y = out[name]
     with tempfile.TemporaryDirectory() as d:
-        rate = '56k' if name == 'ambience' else '80k'
+        rate = {'ambience': '56k', 'weapons': '128k'}.get(name.rstrip('123'), '80k')
         subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-b:a',rate,'-map_metadata','-1',f'{d}/x.mp3'],input=y.astype(np.float32).tobytes(),check=True)
         data[name] = base64.b64encode(open(f'{d}/x.mp3','rb').read()).decode()
     print(f'{name:15} {len(y)/SR:4.1f}s  level {20*np.log10(np.sqrt((y**2).mean())):6.1f} dB  {len(data[name])//1024} KB')
