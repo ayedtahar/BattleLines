@@ -101,6 +101,7 @@ function log(t){logLines.unshift(t);logLines.length=Math.min(logLines.length,12)
 function remember(){undoStack.push(JSON.stringify(E));}
 async function announce(t,ms=1300){const a=$('banner');a.textContent=t;a.classList.add('shown');await wait(ms);a.classList.remove('shown');}
 function showFight(e){
+  if(!e.shot) play('weapons');
   lastFight=e; log(describe(e)); 
   for(const [i,n] of e.hits){
     const [x,y]=xy(i), t=document.createElementNS('http://www.w3.org/2000/svg','text');

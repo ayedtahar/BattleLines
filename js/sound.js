@@ -1,6 +1,6 @@
 /* Plays the recordings of sound-data.js. Several takes of one sound are used in turn. */
-const TAKES={gallop:['gallop1','gallop2']};
-const VOLUME={march:.6,gallop:.7,line:.8};
+const TAKES={gallop:['gallop1','gallop2'],weapons:['weapons1','weapons2','weapons3']};
+const VOLUME={march:.6,gallop:.7,line:.8,weapons:.8};
 const buffers={}, turnOf={};
 let audio=null, master=null, soundOn=true;
 try{soundOn=localStorage.getItem('battlelines-sound')!=='off';}catch{}

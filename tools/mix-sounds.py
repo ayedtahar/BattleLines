@@ -112,8 +112,14 @@ s = Scene(14); s.add(crowd(0, 14), 0, .7); s.many(STEEL, 110, 0, 13.6, .5, (.8, 
 y = s.done(.6, fade=0); y = np.stack([low(y[:, c], 1500) for c in (0, 1)], 1); n = 2 * SR
 r = np.linspace(0, 1, n)[:, None]; y[:n] = y[:n] * np.sqrt(r) + y[-n:] * np.sqrt(1 - r); y = y[:-n]; out['ambience'] = y * .8 / np.abs(y).max()
 
+# weapons meeting: blades, steel and shields only, no voices behind them
+for take in (1, 2, 3):
+    s = Scene(1.6); s.add(pitch(load(SHIELD[take]), .75), 0, 1); s.add(pitch(load(STEEL[take]), 1), .01, 1)
+    for i in range(7): s.many(STEEL[:10] + [O + 'clang-4'], 2, .12 + i * .15, .2 + i * .15, .8, (.8, 1.25))
+    s.many(BLADE, 5, .05, 1.1, .7); s.many(SHIELD, 4, .2, 1.1, .7, (.7, 1)); out[f'weapons{take}'] = s.done(.1, fade=.3)
+
 # the game uses only these; add a name here, and a play() call in js/game.js, to bring another scene back
-USED = ('march', 'gallop1', 'gallop2', 'line')
+USED = ('march', 'gallop1', 'gallop2', 'line', 'weapons1', 'weapons2', 'weapons3')
 data = {}
 for name in USED:
     y = out[name]
