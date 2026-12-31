@@ -53,6 +53,7 @@ There is no luck: no dice, no draws. The same attack always gives the same resul
 - **Men**, **armour**, **weapons**, **morale** and **stamina**. Every attack wears them down, on both sides.
 - **A charge bonus**, for those who attack at a run.
 - **Strengths and weaknesses**. Spears stop horses from the front. To break them with cavalry, pin them first, then ride round. Axes break heavy armour. Javelins bring down elephants.
+- **Experience**. A unit that wins a fight earns a chevron: more morale, more stamina, and it holds on longer when few men are left.
 
 A unit runs away when its morale falls to zero, or when too few men are left. The small round compass on each block shows where it looks: go round it and strike from the side or behind.
 

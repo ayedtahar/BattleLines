@@ -58,8 +58,11 @@ function piece(u){
 }
 /* the way a unit looks: a small compass on the corner of its base */
 const facing=u=>`<g class="facing" transform="translate(34,-13) rotate(${-u.face})"><circle r="9.500" fill="#0d0805" stroke="#fff1c4" stroke-width="1.300"/><path d="M-5-5L7 0-5 5-2.500 0z" fill="#fff1c4"/></g>`;
+/* experience: one chevron for each fight won */
+const chevrons=(n,h=7)=>[...Array(n).keys()].map(k=>`<path d="M-6 ${3-k*h}l6-5 6 5v4l-6-5-6 5z" fill="#ffd35c"/>`).join('');
+const veteran=u=>u.xp?`<g class="veteran" transform="translate(-33,10)"><rect x="-9" y="${-5-u.xp*7}" width="18" height="${7+u.xp*7+5}" rx="4" fill="#0d0805" stroke="#ffd35c" stroke-width="1.200"/>${chevrons(u.xp)}</g>`:'';
 /* shown on your own units that the enemy cannot see */
-const HIDDEN='<g class="hidden"><circle cx="-33" cy="-13" r="10" fill="#1c2a10" stroke="#cfe3a0" stroke-width="1.500"/><path d="M-39-13q6-7 12 0-6 7-12 0z" fill="none" stroke="#cfe3a0" stroke-width="1.600"/><path d="M-39-7l12-12" stroke="#cfe3a0" stroke-width="2"/></g>';
+const hiddenMark=u=>`<g class="hidden" transform="translate(0,${u.xp?-u.xp*7-6:0})"><circle cx="-33" cy="-13" r="10" fill="#1c2a10" stroke="#cfe3a0" stroke-width="1.500"/><path d="M-39-13q6-7 12 0-6 7-12 0z" fill="none" stroke="#cfe3a0" stroke-width="1.600"/><path d="M-39-7l12-12" stroke="#cfe3a0" stroke-width="2"/></g>`;
 
 function terrain(k){
   const B=BATTLES[k], al=seeded(k.length*977+103), t=i=>B.map[row(i)][col(i)], all=[...Array(CELLS).keys()];

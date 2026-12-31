@@ -44,6 +44,9 @@ const ADVICE={sword:['spears and pikes, once past the points','pikes from the fr
   lance:['archers, and anyone from the side or behind','spears and pikes from the front, woods, stakes'],tusks:['cavalry, whose horses are afraid, and infantry','javelins'],blades:['infantry in the open','javelins, rough ground']};
 /* share of its men below which a unit runs, morale lost at once that drives it back */
 const TOO_FEW=.25, SHOCK=30;
+/* each fight a unit wins gives it a chevron, up to CHEVRONS. Each chevron: BONUS more morale and stamina, STEADY less morale lost
+   (twice that when half its men are gone), and it can lose GRIT more of its men before it runs */
+const CHEVRONS=3, BONUS=10, STEADY=.1, GRIT=.05;
 const TERRAINS={'.':'Plain',h:'Hill',H:'High hill',f:'Wood',F:'Wooded hill',r:'River',g:'Crossing',m:'Mud',w:'Deep water',v:'Ravine',k:'Stakes',K:'Stakes on a hill'};
 const LEVEL={h:1,F:1,K:1,H:2}, WOODS='fF', CLOSED='wv', STAKES='kK';
 
@@ -76,13 +79,13 @@ function newGame(k){
   E.orders=ordersFor(E);
   return E;
 }
-/* men, armour, kit, morale, stamina: what is left of each, "max" what it began with · face: the way it looks, in degrees, 90 is up
+/* men, armour, kit, morale, stamina: what is left of each, "max" the most it can have · xp: chevrons · face: the way it looks, in degrees, 90 is up
    m: cells moved · a: has attacked · o: has its order · r: has reformed
    s: has given itself away by fighting, and needs a quiet turn to disappear again · h: its order began out of sight · w: the computer keeps it in ambush */
 const NUMBERS=['men','armour','kit','morale','stamina'];
 function place(E,t,c,p){
   const max={}; for(const n of NUMBERS) max[n]=BATTLES[E.b].quality?.[c]?.[t]?.[n]??TYPES[t][n];
-  const u={id:E.n++,t,c,p,...max,max,face:c?270:90,m:0,a:0,o:0,r:0,s:0,h:0,w:0};E.u.push(u);return u;
+  const u={id:E.n++,t,c,p,...max,max,xp:0,face:c?270:90,m:0,a:0,o:0,r:0,s:0,h:0,w:0};E.u.push(u);return u;
 }
 const ground=(E,i)=>BATTLES[E.b].map[row(i)][col(i)];
 const level=(E,i)=>LEVEL[ground(E,i)]||0, inWood=(E,i)=>WOODS.includes(ground(E,i));
@@ -218,10 +221,16 @@ function blow(E,u,v,o={}){
   const base=Math.round(u.kit*.36*(shot?T.shoot:T.melee||1)*(.4+.6*u.men/TYPES[u.t].men));
   const power=Math.max(1,Math.round(base*Math.max(.2,1+mods.reduce((a,x)=>a+x[1],0)/100))), stopped=Math.round(v.armour*.5);
   const share=power*(100-stopped)/1e4, men=Math.min(v.men,Math.max(1,Math.round(v.max.men*share)));
-  const morale=Math.round((share*80+(side==='rear'?20:side==='side'?8:0)+(surprise?12:0)+charge/5)*(besideGeneral(E,v)?.7:1));
+  const morale=Math.round((share*80+(side==='rear'?20:side==='side'?8:0)+(surprise?12:0)+charge/5)*(besideGeneral(E,v)?.7:1)*(1-steady(v)));
   return {shot,side,surprise,base,mods,power,stopped,men,morale};
 }
-const routs=u=>u.morale<=0||u.men<u.max.men*TOO_FEW;
+/* share of the morale loss that experience spares, most of all when few are left */
+const steady=v=>v.xp*STEADY*(v.men<v.max.men*.5?2:1);
+const routs=u=>u.morale<=0||u.men<u.max.men*(TOO_FEW-GRIT*u.xp);
+function promote(u){
+  if(u.xp>=CHEVRONS) return false;
+  u.xp++; u.max={...u.max,morale:u.max.morale+BONUS,stamina:u.max.stamina+BONUS}; gain(u,'morale',BONUS); gain(u,'stamina',BONUS); return true;
+}
 /* a whole exchange, played on copies: attack() does exactly what this announces */
 function forecast(E,u,v,o={}){
   const D=blow(E,u,v,o); if(!D) return null;
@@ -233,7 +242,11 @@ function forecast(E,u,v,o={}){
   if(!killed&&!pushed&&!D.shot&&!D.surprise&&D.side!=='rear'){
     back=blow(E,d,a,{back:D.side}); lose(d,'kit',2); lose(a,'men',back.men); lose(a,'morale',back.morale); lose(a,'armour',3);
   }
-  return {...D,morale:shaken,killed,pushed,trapped,back,fell:!!back&&routs(a),after:[a,d]};
+  const fell=!!back&&routs(a);
+  /* the attacker wins if the enemy gives way, the defender if it holds and costs the attacker a larger share of his men */
+  const won=killed||pushed||trapped&&!fell?a:fell||back&&back.men/a.max.men>D.men/d.max.men?d:null;
+  const promoted=won&&promote(won)?(won===a?'attacker':'defender'):null;
+  return {...D,morale:shaken,killed,pushed,trapped,back,fell,promoted,after:[a,d]};
 }
 function retreatCell(E,v){
   const s=v.c?-1:1, r=row(v.p);
@@ -274,7 +287,8 @@ function attack(E,u,v){
   const x=forecast(E,u,v), dest=x.pushed?retreatCell(E,v):-1, [a,d]=x.after;
   const ev={u:u.id,v:v.id,nu:u.t,nv:v.t,cu:u.c,ou:v.p,de:u.p,shot:x.shot,side:x.side,surprise:x.surprise,mods:x.mods,power:x.power,men:x.men,morale:x.morale,trapped:x.trapped,hits:[[v.p,x.men]],followed:[]};
   giveOrder(E,u); u.a=1; u.s=2; look(u,angle(u.p,v.p));
-  for(const n of NUMBERS){u[n]=a[n];v[n]=d[n];}
+  for(const n of [...NUMBERS,'max','xp']){u[n]=a[n];v[n]=d[n];}
+  if(x.promoted) ev.promoted=x.promoted==='attacker'?u.id:v.id;
   E.losses[v.c]+=x.men;
   if(x.back){ev.back={men:x.back.men,morale:x.back.morale,mods:x.back.mods};ev.hits.push([u.p,x.back.men]);E.losses[u.c]+=x.back.men;}
   if(x.killed){ev.killed=v.morale<=0?'morale':'men';flee(E,v,ev);}

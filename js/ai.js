@@ -23,7 +23,7 @@ function cellValue(E,u,p){
 function strikeValue(E,u,v,o){
   const x=forecast(E,u,v,o), g=v.t==='general';
   const cost=x.back?x.back.men/u.max.men*4*(u.t==='general'?30:6.5)+x.back.morale*.12+(x.fell?25:0):0;
-  return x.men/v.max.men*36+Math.min(x.morale,v.morale)*.15+(x.killed?(g?45:22):0)+(x.pushed?5:0)-cost+1;
+  return x.men/v.max.men*36+Math.min(x.morale,v.morale)*.15+(x.killed?(g?45:22):0)+(x.pushed?5:0)+(x.promoted==='attacker'?1.5:x.promoted?-1.5:0)-cost+1;
 }
 /* noise is only used by the tests, to see many different games: in the real game the computer never draws lots */
 function chooseMove(real,noise){
