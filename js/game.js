@@ -101,6 +101,7 @@ function log(t){logLines.unshift(t);logLines.length=Math.min(logLines.length,12)
 function remember(){undoStack.push(JSON.stringify(E));}
 async function announce(t,ms=1300){const a=$('banner');a.textContent=t;a.classList.add('shown');await wait(ms);a.classList.remove('shown');}
 function showFight(e){
+  play(e.shot?'arrows':'clash'); if(e.killed||e.fell) play('destroyed'); if(e.panic) play('elephant');
   lastFight=e; log(describe(e)); 
   for(const [i,n] of e.hits){
     const [x,y]=xy(i), t=document.createElementNS('http://www.w3.org/2000/svg','text');
@@ -109,31 +110,33 @@ function showFight(e){
   render();
   for(const id of [e.u,e.v]){const c=$('u'+id)?.firstElementChild;if(c){c.classList.add('shake');setTimeout(()=>c.classList.remove('shake'),340);}}
 }
-function begin(k){gameId++;busy=false;choice=k;E=newGame(k);selected=target=lastFight=null;undoStack=[];logLines=[];menu=false;build();render();
+function begin(k){gameId++;busy=false;choice=k;E=newGame(k);selected=target=lastFight=null;undoStack=[];logLines=[];menu=false;build();render();play('start');
   announce(`${BATTLES[k].name}, ${BATTLES[k].date}`,1500);if(innerWidth<=900) scrollTo(0,0);}
 function tapCell(i){
   cursor=i; if(menu||E.over) return;
   const v=unitAt(E,i), u=unitById(selected);
   if(!humanTurn()) return;
   if(u&&u.c===E.side){
-    if(v&&v.c!==u.c&&targets(E,u).includes(v)){if(target===v.id) return strike(); target=v.id; return render();}
-    if(!v&&reachable(E,u).has(i)){remember();move(E,u,i);lastFight=null;target=null;if(!targets(E,u).length) selected=null;return render();}
+    if(v&&v.c!==u.c&&targets(E,u).includes(v)){if(target===v.id) return strike(); target=v.id; play('tap'); return render();}
+    if(!v&&reachable(E,u).has(i)){remember();move(E,u,i);moveSound(u);lastFight=null;target=null;if(!targets(E,u).length) selected=null;return render();}
   }
+  if(v) play('tap');
   target=null; selected=v&&v.id!==selected?v.id:null; if(v) lastFight=null; render();
 }
 function strike(){
   const u=unitById(selected), v=unitById(target); if(!humanTurn()||!u||!v) return;
   undoStack=[]; const e=attack(E,u,v); selected=target=null; showFight(e); if(E.over) finish();
 }
-function finish(){announce(E.over.g<0?'Night falls':`${BATTLES[E.b].peoples[1-E.over.g]}: the army breaks`,1800);}
+const moveSound=u=>play(TYPES[u.t].mounted||u.t==='general'?'gallop':'march');
+function finish(){play(E.over.g===0||(twoPlayers&&E.over.g>0)?'victory':'defeat');announce(E.over.g<0?'Night falls':`${BATTLES[E.b].peoples[1-E.over.g]}: the army breaks`,1800);}
 async function passTurn(){
   if(!humanTurn()) return;
-  selected=target=lastFight=null; undoStack=[]; switchSide(); await next();
+  selected=target=lastFight=null; undoStack=[]; play('turn'); switchSide(); await next();
 }
 function switchSide(){
   const ev=endTurn(E), B=BATTLES[E.b];
   if(ev.looted>=0){log(`The camp of ${B.leaders[ev.looted]} is looted: one morale lost.`);}
-  if(ev.reinforcements){log(ev.reinforcements);announce(ev.reinforcements,2300);}
+  if(ev.reinforcements){log(ev.reinforcements);play('reinforcements');announce(ev.reinforcements,2300);}
   render(); if(E.over) finish();
 }
 async function next(){
@@ -144,7 +147,7 @@ async function next(){
   while(n===gameId&&!E.over){
     const e=playMove(E); if(!e) break;
     if(e.combat){showFight(e.combat);await wait(1250);}
-    else{if(e.k==='line') log(`${BATTLES[E.b].leaders[1]} moves the whole line forward.`);render();await wait(520);}
+    else{if(e.k==='line') log(`${BATTLES[E.b].leaders[1]} moves the whole line forward.`);if(e.k==='advance') moveSound(unitById(e.u)); else play(e.k==='line'?'line':'reform');render();await wait(520);}
   }
   if(n!==gameId) return;
   busy=false; if(E.over){render();return finish();}
@@ -154,8 +157,8 @@ const ACTIONS={
   battle:k=>{choice=k;E=newGame(k);build();render();}, twoPlayers:v=>{twoPlayers=v==='1';render();},
   begin:()=>begin(menu?choice:E.b), nextBattle:begin, menu:openMenu, attack:strike, end:passTurn,
   undo:()=>{if(!humanTurn()||!undoStack.length) return;E=JSON.parse(undoStack.pop());selected=target=null;render();},
-  line:d=>{const u=unitById(selected);if(!humanTurn()||!u) return;const av=JSON.stringify(E);if(advanceLine(E,u,+d)){undoStack.push(av);lastFight=null;}render();},
-  reform:()=>{const u=unitById(selected);if(!humanTurn()||!u) return;remember();reform(E,u);selected=null;render();},
+  line:d=>{const u=unitById(selected);if(!humanTurn()||!u) return;const av=JSON.stringify(E);if(advanceLine(E,u,+d)){undoStack.push(av);play('line');lastFight=null;}render();},
+  reform:()=>{const u=unitById(selected);if(!humanTurn()||!u) return;remember();if(reform(E,u)) play('reform');selected=null;render();},
 };
 function openMenu(){gameId++;busy=false;menu=true;selected=target=lastFight=null;undoStack=[];choice=E.b;E=newGame(choice);logLines=[];build();render();}
 
@@ -171,6 +174,8 @@ $('board').addEventListener('keydown',e=>{
   else if(e.key==='Enter'||e.key===' ') tapCell(cursor); else return; e.preventDefault();
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&selected!==null&&!$('rules').open){selected=target=null;render();}});
+const showSound=()=>{$('sound').setAttribute('aria-pressed',soundOn);}; showSound();
+$('sound').onclick=()=>{setSound(!soundOn);showSound();play('tap');};
 $('start').onclick=()=>begin(choice); $('menu-open').onclick=openMenu; $('rules-open').onclick=()=>$('rules').showModal(); $('rules-close').onclick=()=>$('rules').close();
 $('rules-body').innerHTML=`<p>Break the enemy’s morale before yours breaks. Each unit destroyed costs one point, a general two. Ending your turn on the enemy camp costs them one as well. On turn ${NIGHTFALL} night falls, and the army that kept more of its morale wins.</p>
 <h3>Giving orders</h3><ul><li>You have ${ORDERS} orders per turn. One order lets a unit move, then attack.</li><li>“Advance the line” moves all the line infantry standing side by side, for two orders. Any of them can then attack for one more order.</li><li>A unit stops when it meets an enemy, and when it enters a forest, a river or mud. Units can pass through friends.</li></ul>

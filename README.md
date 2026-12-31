@@ -6,7 +6,7 @@ A battle game on a wooden board, played in your browser. Move your blocks of sol
 
 ## Play
 
-**[Play BattleLines in your browser](https://ayedtahar.github.io/BattleLines/)**, on a computer or a phone. There is nothing to install, and your game is saved in the browser.
+**[Play BattleLines in your browser](https://ayedtahar.github.io/BattleLines/)**, on a computer or a phone. There is nothing to install, and your game is saved in the browser. The speaker button turns the sound on or off.
 
 To play without the internet, download this repository and double-click `index.html`.
 
