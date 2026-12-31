@@ -70,29 +70,33 @@ function turnView(u){
   const B=BATTLES[E.b], canPlay=humanTurn(), v=unitById(target);
   let h=`<div class="row" style="align-items:center"><h2>Turn ${E.turn}<small style="font-size:16px"> / ${NIGHTFALL}</small></h2><div class="orders" role="img" aria-label="${E.orders} orders left">${[...Array(ORDERS).keys()].map(k=>`<i class="${k<E.orders?'':'empty'}"></i>`).join('')}&nbsp;${E.orders} order${E.orders>1?'s':''}</div></div>`;
   if(handover) return h+`<p>Pass the screen to ${B.leaders[E.side]}. Only what both armies can see is shown.</p>`;
+  const T=u&&TYPES[u.t], mine=u&&u.c===E.side&&canPlay;
+  /* the buttons come first, always in the same place: right under the board on a phone */
+  const plan=u&&v&&canPlay&&forecast(E,u,v); /* the result in one line, next to the button */
+  if(plan) h=`<p class="verdict sum">They lose <b>${count(v.men-plan.after[1].men)}</b>, you lose <b>${count(u.men-plan.after[0].men)}</b>. ${plan.killed?'They run away!':plan.pushed?'They fall back.':'They hold.'}${plan.fell?' Your unit runs away!':''}</p>`;
+  h=`<div class="actions"><button data-a="undo" ${canPlay&&undoStack.length?'':'disabled'}>Undo</button><button data-a="attack" class="${v&&canPlay?'gold':''}" ${u&&v&&canPlay?'':'disabled'}>Attack</button><button data-a="end" class="${canPlay&&!E.orders?'gold':''}" ${canPlay?'':'disabled'}>End turn</button></div>`+h;
+  if(mine&&!v){
+    const g=T.line?[0,1].map(d=>linePlan(E,u,d).length):[0,0];
+    if(g[0]>1||g[1]>1) h+=`<div class="row"><button data-a="line" data-v="0" ${g[0]<2?'disabled':''}>↖ Advance the line${g[0]>1?` (${g[0]})`:''}</button><button data-a="line" data-v="1" ${g[1]<2?'disabled':''}>Advance the line${g[1]>1?` (${g[1]})`:''} ↗</button></div>`.replace(/↖|↗/g,x=>u.c?{'↖':'↙','↗':'↘'}[x]:x);
+    if(canReform(E,u)) h+=`<button data-a="reform">Reform the ranks (+25 morale, +30 stamina, once only)</button>`;
+  }
   if(!canPlay) h+=`<p>${B.leaders[E.side]} is giving orders…</p>`;
   else if(!u) h+=`<p>${twoPlayers?`${B.leaders[E.side]} to play. `:''}Tap a unit ringed in gold. One order lets it move, then attack.</p>`;
   const unseen=canPlay&&!u?E.u.filter(v=>v.c!==E.side&&!visible(E,v,E.side)).length:0;
   if(unseen) h+=`<p>${unseen} enemy unit${unseen>1?'s are':' is'} out of sight. Dark cells are the places nobody on your side can see.</p>`;
   if(u&&!(v&&canPlay)){
-    const T=TYPES[u.t], mine=u.c===E.side&&canPlay, c=mine?targets(E,u):[], canMove=mine&&reachable(E,u).size;
+    const c=mine?targets(E,u):[], canMove=mine&&reachable(E,u).size;
     h+=`<div class="card">${thumb(u.t,u.c)}<h3>${unitName(u.t,u.c)}</h3><p>Moves ${speed(u)}${T.range?` · shoots up to ${T.range} cells`:''}${T.charge?` · charge +${T.charge}%`:''}.<br>${groundName(u.p)}${inCloseOrder(E,u)?', close ranks':''}, ${breath(u)}${mine&&!visible(E,u,1-u.c)?', <b>hidden from the enemy</b>':''}.</p>${bars(u)}${advice(u.t)}</div>`;
     if(mine) h+=`<p>${c.length?'Tap an enemy ringed in red to attack it'+(canMove?', or a light cell to move.':'.'):canMove?'Tap a light cell. A red dot means you can attack from there.':'This unit can do nothing more this turn.'}</p>`;
     else h+=`<p>${T.note}</p>`;
-    if(mine&&T.line){const g=[0,1].map(d=>linePlan(E,u,d).length);
-      h+=`<div class="row"><button data-a="line" data-v="0" ${g[0]<2?'disabled':''}>↖ Advance the line${g[0]>1?` (${g[0]})`:''}</button><button data-a="line" data-v="1" ${g[1]<2?'disabled':''}>Advance the line${g[1]>1?` (${g[1]})`:''} ↗</button></div>`.replace(/↖|↗/g,x=>u.c?{'↖':'↙','↗':'↘'}[x]:x);
-      if(g[0]>1||g[1]>1) h+=`<p>The whole line moves one cell for two orders.</p>`;}
-    if(mine&&canReform(E,u)) h+=`<button data-a="reform">Reform the ranks (+25 morale, +30 stamina, once only)</button>`;
   }
   if(u&&v&&canPlay){
     const x=forecast(E,u,v);
     if(x) h+=`<div class="combat"><h3>${unitName(u.t,u.c)} against ${unitName(v.t,v.c)}</h3>
       <p class="verdict">${verdict(x)}</p>
       ${change(unitName(v.t,v.c),v,x.after[1],['men','morale','armour'])}${change(unitName(u.t,u.c),u,x.after[0],['men','morale','kit','stamina'])}
-      <button class="gold" data-a="attack">Attack</button>
       <h4>Why</h4><ul><li><span>${WEAPONS[TYPES[u.t].weapon]}, ${x.shot?'from a distance':'hand to hand'}</span><span>${x.base}</span></li>${x.mods.map(([t,n])=>`<li><span>${t}</span><span>${percent(n)}</span></li>`).join('')}<li><b>Force of the attack</b><b>${x.power}</b></li><li><span>Stopped by armour</span><span>−${x.stopped}%</span></li></ul></div>`;
   }else if(lastFight) h+=fightView(lastFight);
-  if(canPlay) h+=`<div class="row"><button data-a="undo" ${undoStack.length?'':'disabled'}>Undo</button><button data-a="end" class="${E.orders?'':'gold'}">End turn</button></div>`;
   return h+`<ul class="log">${logLines.slice(0,6).map(t=>`<li>${t}</li>`).join('')}</ul>`;
 }
 /* the five numbers of a unit */
@@ -210,7 +214,7 @@ $('start').onclick=()=>{if(!handover) return begin(choice);handover=false;render
 $('rules-body').innerHTML=`<p>Break the enemy’s morale before yours breaks. Each unit that runs away costs one point, a general two. Ending your turn on the enemy camp costs them one as well. On turn ${NIGHTFALL} night falls, and the army that kept more of its morale wins.</p>
 <h3>Giving orders</h3><ul><li>You have ${ORDERS} orders per turn. One order lets a unit move, then attack.</li><li>“Advance the line” moves all the line infantry standing side by side, for two orders. Any of them can then attack for one more order.</li><li>A unit stops when it meets an enemy, when it climbs, and when it enters a wood, a river or mud. Units can pass through friends. Nobody crosses deep water or a ravine.</li></ul>
 <h3>The numbers of a unit</h3><ul><li>There is no luck in this game. The same attack always gives the same result, and you see it before you attack.</li><li><b>Men</b>: fewer men, weaker attack. The cream bar on each block.</li><li><b>Morale</b>: courage. The green bar on each block, red when it is nearly gone.</li><li><b>Armour</b> stops part of every blow. <b>Weapons</b> give the force of the attack. Both wear out as they are used.</li><li><b>Stamina</b>: spent by running, climbing and fighting.</li><li><b>Charge</b>: extra force for a unit that attacks after a run on open ground.</li><li>A unit <b>runs away</b> when its morale reaches 0, or when fewer than a quarter of its men are left. Its neighbours lose morale when they see it.</li></ul>
-<h3>Fighting</h3><ul><li>Each weapon is good against some enemies and bad against others. Spears stop horses from the front. Swords get past spears. Axes break heavy armour. Javelins bring down elephants.</li><li><b>Front, side and back</b>: the small round compass on each block shows where it looks. From the side: +25%. From behind: +60%, and it cannot strike back. Spears and pikes only protect the front, but there they stop any charge of horsemen.</li><li>A unit looks where it walks or strikes. At the end of its turn it turns towards the nearest enemy.</li><li>A unit that loses ${SHOCK} morale in one attack falls back. With nowhere to go, it loses 15 more.</li><li>Otherwise it strikes back, with 30% less force. Nobody strikes back at shooters.</li></ul>
+<h3>Fighting</h3><ul><li>Each weapon is good against some enemies and bad against others. Spears stop horses from the front. Swords get past spears. Axes break heavy armour. Javelins bring down elephants.</li><li><b>Front, side and back</b>: the small round compass on each block shows where it looks. From the side: +25%. From behind: +60%, and it cannot strike back. “From behind” means that you got past the line, into the ground the unit is defending.</li><li><b>Horsemen against spears and pikes</b>: from the front there is no charge, and the horses are hit first. From the side, some of the spears turn in time, unless another of your units already holds the enemy, or it is an ambush. So pin them first, then send the horsemen round.</li><li>A unit looks where it walks or strikes. At the end of its turn it turns towards the nearest enemy, but infantry in a line keeps the line until an enemy touches it.</li><li>A unit that loses ${SHOCK} morale in one attack falls back. With nowhere to go, it loses 15 more.</li><li>Otherwise it strikes back, with 30% less force. Nobody strikes back at shooters.</li></ul>
 <h3>High ground</h3><ul><li><b>Attacking uphill</b>: −25%. <b>Attacking downhill</b>: +20%. Bows and javelins reach one cell further from above.</li><li>From a hill you see over woods and smaller hills.</li></ul>
 <h3>Fatigue</h3><ul><li>Climbing, crossing water or mud, moving at full speed and fighting all cost stamina. Heavy armour tires twice as fast uphill and in mud.</li><li>One amber drop: <b>tired</b>, −20%. Two red drops: <b>exhausted</b>, −40% and one cell slower.</li><li>A unit that does nothing for a turn, out of contact, gets back 12 stamina and 5 morale. Reforming the ranks helps more.</li></ul>
 <h3>Sight and ambush</h3><ul><li>Woods and hills hide what is behind them. Dark cells are out of your sight, and enemies there are not shown.</li><li>Troops inside a wood are seen only from the next cell, or from two cells by someone higher. The crossed eye marks your units the enemy cannot see.</li><li><b>Ambush</b>: a unit that begins its order hidden strikes with 25% more force, and its target cannot strike back. After fighting, it needs a quiet turn to disappear again.</li><li>The computer obeys the same rules: it only knows what its own units can see.</li></ul>

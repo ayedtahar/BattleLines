@@ -35,6 +35,8 @@ aside h2{font-size:25px}aside p{color:var(--soft)}
 .battles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}aside>h3{font-size:17px;color:var(--gold);margin-bottom:-6px}.brief ul{margin:0;padding:0;list-style:none;font-size:16.500px}.brief li{display:flex;justify-content:space-between;gap:10px}.small{font-size:15px}#shade polygon{fill:#140d05;fill-opacity:.36}.brief{display:grid;gap:8px;background:var(--bg2);border-radius:8px;padding:12px}
 .battle{display:grid;gap:2px;text-align:left;justify-content:stretch;padding:8px 9px;width:100%;align-content:start}
 .battle b{font:600 17px/1.15 var(--serif)}.battle span{font-size:15px;color:var(--soft)}.battle[aria-pressed=true]{background:#6d1c1c;border-color:var(--gold)}
+.sum{font-size:19px;min-height:31px}.sum b{color:var(--gold)}
+.actions{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px}.actions button{min-height:52px;padding-left:4px;padding-right:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}
 .orders{display:flex;align-items:center;gap:7px}.orders i{width:16px;height:16px;border-radius:50%;background:var(--gold)}.orders i.empty{background:#1d0506}
 .card{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 14px;align-items:center;background:var(--bg2);border-radius:8px;padding:12px}

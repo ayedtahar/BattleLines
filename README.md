@@ -45,14 +45,14 @@ The Muslim commanders are shown by their standard, never as a person.
 
 1. Choose a battle in the list, then tap the big "Play" button on the board.
 2. Your army is at the bottom. Tap one of your units.
-3. Tap a light cell to move, or an enemy ringed in red to attack. The game shows the exact result first.
-4. You have four orders per turn. Then tap "End turn".
+3. Tap a light cell to move, or an enemy ringed in red to attack. The game shows the exact result under the "Attack" button.
+4. You have four orders per turn. Then tap "End turn". The buttons are right under the board.
 
 There is no luck: no dice, no draws. The same attack always gives the same result. Each unit has:
 
 - **Men**, **armour**, **weapons**, **morale** and **stamina**. Every attack wears them down, on both sides.
 - **A charge bonus**, for those who attack at a run.
-- **Strengths and weaknesses**. Spears stop horses from the front, but are helpless from behind. Axes break heavy armour. Javelins bring down elephants.
+- **Strengths and weaknesses**. Spears stop horses from the front. To break them with cavalry, pin them first, then ride round. Axes break heavy armour. Javelins bring down elephants.
 
 A unit runs away when its morale falls to zero, or when too few men are left. The small round compass on each block shows where it looks: go round it and strike from the side or behind.
 

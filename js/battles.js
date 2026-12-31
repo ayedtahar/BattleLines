@@ -12,7 +12,7 @@
 const RED=['#b32c22','#7c1a15','#f3c95c'], GREEN=['#1f6b45','#12442b','#f4ecd2'];
 const BATTLES={
   marathon:{
-    era:'Antiquity',name:'Marathon',date:'490 BC',level:'Medium',morale:[6,10],camps:[103,13],generals:['general','lord'],
+    era:'Antiquity',name:'Marathon',date:'490 BC',level:'Easy',morale:[6,12],camps:[103,13],generals:['general','lord'],
     leaders:['Miltiades','Datis'],peoples:['Athenians and Plataeans','Persians'],
     ground:['#a8a45a','#bab36c'],colors:[['#2b5f9e','#193c68','#f1e3b4'],['#8c3f7a','#58264c','#f3d27a']],
     names:[{hoplite:'Athenian hoplites'},{persian:'Persians and Saka',militia:'Levy infantry'}],labels:{m:'Marsh',w:'Sea'},
@@ -73,7 +73,7 @@ const BATTLES={
     map:['.........','..h......','.........','......h..','.........','.........','.........','..h......','.......h.','.........','.........','.........'],
   },
   bibracte:{
-    era:'Antiquity',name:'Bibracte',date:'58 BC',level:'Easy',morale:[11,11],
+    era:'Antiquity',name:'Bibracte',date:'58 BC',level:'Easy',morale:[11,10],
     leaders:['Caesar','Divico'],peoples:['Rome','Helvetii'],
     ground:['#8f9c4c','#a7ad5b'],colors:[RED,['#1f6470','#123e47','#e6d7a4']],
     names:[{legion:'Veteran cohorts',militia:'New legions',velite:'Allied skirmishers',cavalry:'Aedui horsemen'},{warrior:'Helvetii',velite:'Javelin men',cavalry:'Gallic horse'}],
@@ -111,7 +111,7 @@ const BATTLES={
     map:['FFFF.FFFF','FFFhhhFFF','FFFFFFFFF','FFFFFFFFF','fff.f.fff','f...f...f','.........','.........','.........','.m..m..m.','mmm.mmmmm','mmmmmmmmm'],
   },
   yarmouk:{
-    era:'Early Islam',name:'Yarmouk',date:'636',level:'Medium',morale:[12,14],camps:[103,13],generals:['banner','lord'],
+    era:'Early Islam',name:'Yarmouk',date:'636',level:'Medium',morale:[13,13],camps:[103,13],generals:['banner','lord'],
     leaders:['Khalid ibn al-Walid','Vahan'],peoples:['Rashidun army','Byzantines'],
     ground:['#b89a5a','#c8ad6c'],colors:[GREEN,['#7a2466','#4c143f','#f0d27c']],
     names:[{foot:'Tribal infantry',archer:'Yemeni archers',rider:'Khalid’s mobile guard'},{spearman:'Byzantine and Armenian foot',cataphract:'Armoured cavalry',lighthorse:'Ghassanid Arabs',archer:'Archers'}],labels:{v:'Deep ravine',g:'Bridge'},
@@ -123,7 +123,7 @@ const BATTLES={
     map:['vvvvgvvvv','v........','v.h......','v........','vv.......','v........','v........','v........','v.......h','v......hH','v.......h','vv.......'],
   },
   qadisiyyah:{
-    era:'Early Islam',name:'Al-Qadisiyyah',date:'about 636',level:'Hard',morale:[13,14],generals:['banner','lord'],camps:[103,13],
+    era:'Early Islam',name:'Al-Qadisiyyah',date:'about 636',level:'Hard',morale:[12,14],generals:['banner','lord'],camps:[103,13],
     leaders:['Sa’d ibn Abi Waqqas','Rostam'],peoples:['Rashidun army','Sasanians'],
     ground:['#c9a765','#d6b87c'],colors:[GREEN,['#a3541a','#6b340c','#f3dfa6']],
     names:[{foot:'Arab infantry',rider:'Arab horsemen'},{spearman:'Sasanian foot',persian:'Foot archers',cataphract:'Savaran, noble cavalry',cavalry:'Persian horse',elephant:'War elephants'}],labels:{r:'Canal',g:'Causeway',m:'Marsh'},
@@ -148,7 +148,7 @@ const BATTLES={
     map:['..f...f..','.........','.........','.........','.f......h','........h','rrr......','..rrgrgrr','.........','.........','.h.....f.','.........'],
   },
   tours:{
-    era:'Early Islam',name:'Tours and Poitiers',date:'732',level:'Medium',morale:[11,14],hold:0,generals:['lord','banner'],
+    era:'Early Islam',name:'Tours and Poitiers',date:'732',level:'Medium',morale:[11,15],hold:0,generals:['lord','banner'],
     leaders:['Charles Martel','Abd al-Rahman al-Ghafiqi'],peoples:['Franks','Umayyad army'],
     ground:['#7f8f45','#909f55'],colors:[['#2450a4','#142f66','#f1d679'],GREEN],
     names:[{wall:'Frankish shield wall',spearman:'Frankish spearmen',velite:'Axe throwers',cavalry:'Horsemen of Aquitaine'},{rider:'Arab and Berber cavalry',lighthorse:'Berber light horse',foot:'Infantry'}],
@@ -174,7 +174,7 @@ const BATTLES={
     map:['hh......r','h......r.','.......r.','.......r.','.......g.','.......r.','.......r.','.......r.','........r','........r','h.......r','hh......r'],
   },
   hastings:{
-    era:'Middle Ages',name:'Hastings',date:'1066',level:'Hard',morale:[12,9],hold:1,generals:['lord','lord'],
+    era:'Middle Ages',name:'Hastings',date:'1066',level:'Hard',morale:[12,10],hold:1,generals:['lord','lord'],
     leaders:['William','Harold'],peoples:['Normans','English'],
     ground:['#7f9448','#94a558'],colors:[RED,['#2b5a3a','#183723','#e9d9a2']],
     names:[{spearman:'Norman and Breton foot',knight:'Norman knights',archer:'Archers'},{wall:'Housecarls',warrior:'Fyrd, the local levy'}],labels:{m:'Marshy ground'},
@@ -198,7 +198,7 @@ const BATTLES={
     map:['.hh...hh.','.hH...Hh.','..h...h..','.........','.........','.h.......','.......h.','.........','.........','.........','h.......h','.........'],
   },
   navas:{
-    era:'Middle Ages',name:'Las Navas de Tolosa',date:'1212',level:'Hard',morale:[14,16],hold:1,generals:['lord','banner'],
+    era:'Middle Ages',name:'Las Navas de Tolosa',date:'1212',level:'Hard',morale:[13,16],hold:1,generals:['lord','banner'],
     leaders:['Alfonso VIII','Muhammad al-Nasir'],peoples:['Castile, Aragon, Navarre','Almohads'],
     ground:['#a39a52','#b5ab65'],colors:[['#c9a227','#8a6b10','#7a1717'],['#1d5c4a','#0f382c','#f4ecd2']],
     names:[{knight:'Castilian and Aragonese knights',spearman:'Military orders on foot',militia:'Town militias',crossbow:'Crossbowmen'},{wall:'The caliph’s guard',foot:'Almohad infantry',militia:'Volunteers',horsebow:'Horse archers',lighthorse:'Andalusian light horse'}],labels:{K:'Chained palisade'},

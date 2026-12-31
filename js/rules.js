@@ -119,7 +119,10 @@ const speed=u=>Math.max(1,TYPES[u.t].mv-(fatigue(u)===3?1:0));
 const lose=(u,k,n)=>{u[k]=Math.max(0,u[k]-n);}, gain=(u,k,n)=>{u[k]=Math.min(u.max[k],u[k]+n);};
 /* the side of v that p is on */
 const angle=(p,q)=>{const [a,b]=middle(p),[c,d]=middle(q);return (Math.atan2(b-d,c-a)*180/Math.PI+360)%360;};
-const arc=(v,p)=>{const d=Math.abs((angle(v.p,p)-v.face+540)%360-180);return d<=65?'front':d<=125?'side':'rear';};
+/* "rear" is kept for an enemy who has got past the line: behind the unit, and nearer than it to its own edge of the board */
+const arc=(v,p)=>{const d=Math.abs((angle(v.p,p)-v.face+540)%360-180), past=v.c?row(p)<row(v.p):row(p)>row(v.p);return d<=65?'front':d>125&&past?'rear':'side';};
+/* a unit that looks more or less ahead looks straight ahead, so that a line stays a line */
+const look=(u,a)=>{const home=u.c?270:90;u.face=Math.abs((a-home+540)%360-180)<=65?home:Math.round(a/30)*30%360;};
 const reach=(E,t,de,p)=>TYPES[t].range?TYPES[t].range+(level(E,de)>level(E,p)?1:0):0;
 const orderCost=(E,u)=>u.o?0:1;
 
@@ -168,8 +171,8 @@ function match(u,v,side,shot){
   if(w==='sword'&&(x==='spear'||(x==='pike'&&side!=='front'))) l.push(['Swords inside the spears',15]);
   if(w==='axe'&&v.armour>=60) l.push(['Axes against heavy armour',25]);
   if(TYPES[u.t].mounted&&u.t!=='general'&&side==='front'){
-    if(x==='spear') l.push([w==='tusks'?'Elephants facing spears':'Horses facing spears',w==='tusks'?-10:-40]);
-    if(x==='pike') l.push(['Horses facing pikes',-60]);
+    if(x==='spear') l.push([w==='tusks'?'Elephants facing spears':'Horses facing spears',w==='tusks'?-10:-55]);
+    if(x==='pike') l.push(['Horses facing pikes',-75]);
   }else if(side==='front'&&x==='pike'&&w!=='pike') l.push(['Facing the pikes',-35]);
   if(w==='lance'&&V.range&&!V.mounted) l.push(['Horsemen among shooters',40]);
   if(w==='tusks') l.push(V.mounted?['Horses fear elephants',35]:['Elephants against infantry',15]);
@@ -192,7 +195,10 @@ function blow(E,u,v,o={}){
     if(!o.back){
       const n=neighbours(v.p).filter(j=>{const w=unitAt(E,j);return w&&w.id!==u.id&&w.c===u.c;}).length;
       add('Friends around the target',Math.min(2,n)*10);
-      const points=T.mounted&&side==='front'&&['spear','pike'].includes(TYPES[v.t].weapon); /* spears and pikes stop a charge of horsemen */
+      /* horses do not run onto spears and pikes. From the side, some of the men have time to turn, unless another enemy already holds them */
+      const held=neighbours(v.p).some(j=>{const w=unitAt(E,j);return w&&w.id!==u.id&&w.c===u.c;});
+      const points=T.mounted&&T.weapon!=='tusks'&&['spear','pike'].includes(TYPES[v.t].weapon)&&(side==='front'||side==='side'&&!held&&!surprise);
+      if(points&&side==='side') add('Some spears turn in time',-25);
       if(T.charge&&!points&&m>=(T.mounted?2:1)&&up<=0&&!inWood(E,v.p)&&!'rm'.includes(ground(E,de))) add('Charge',charge=T.charge);
     }
     if(up<0) add('Fighting downhill',20);
@@ -207,7 +213,8 @@ function blow(E,u,v,o={}){
   if(inWood(E,v.p)) add('Target among trees',-25);
   if(besideGeneral(E,u,de)) add('General beside it',15);
   const tired=fatigue(u); if(tired>1) add(tired===3?'Exhausted':'Tired',tired===3?-40:-20);
-  if(o.back) add(o.back==='side'?'Struck from the side':'Striking back',o.back==='side'?-60:-30);
+  const ready=o.back==='front'&&TYPES[v.t].mounted&&['spear','pike'].includes(T.weapon); /* horses that come at the points are hit first */
+  if(o.back&&!ready) add(o.back==='side'?'Struck from the side':'Striking back',o.back==='side'?-50:-30);
   const base=Math.round(u.kit*.36*(shot?T.shoot:T.melee||1)*(.4+.6*u.men/TYPES[u.t].men));
   const power=Math.max(1,Math.round(base*Math.max(.2,1+mods.reduce((a,x)=>a+x[1],0)/100))), stopped=Math.round(v.armour*.5);
   const share=power*(100-stopped)/1e4, men=Math.min(v.men,Math.max(1,Math.round(v.max.men*share)));
@@ -260,13 +267,13 @@ function move(E,u,p){
     if(found.length){path=path.slice(0,i+1);while(path.length>1&&unitAt(E,path[path.length-1])) path.pop();break;}
   }
   u.p=path[path.length-1]; u.m=Math.max(1,path.length-1); lose(u,'stamina',10*effort(E,u,path));
-  if(path.length>1) u.face=Math.round(angle(path[path.length-2],u.p)/30)*30%360;
+  if(path.length>1) look(u,angle(path[path.length-2],u.p));
   return {path,found};
 }
 function attack(E,u,v){
   const x=forecast(E,u,v), dest=x.pushed?retreatCell(E,v):-1, [a,d]=x.after;
   const ev={u:u.id,v:v.id,nu:u.t,nv:v.t,cu:u.c,ou:v.p,de:u.p,shot:x.shot,side:x.side,surprise:x.surprise,mods:x.mods,power:x.power,men:x.men,morale:x.morale,trapped:x.trapped,hits:[[v.p,x.men]],followed:[]};
-  giveOrder(E,u); u.a=1; u.s=2; u.face=Math.round(angle(u.p,v.p)/30)*30%360;
+  giveOrder(E,u); u.a=1; u.s=2; look(u,angle(u.p,v.p));
   for(const n of NUMBERS){u[n]=a[n];v[n]=d[n];}
   E.losses[v.c]+=x.men;
   if(x.back){ev.back={men:x.back.men,morale:x.back.morale,mods:x.back.mods};ev.hits.push([u.p,x.back.men]);E.losses[u.c]+=x.back.men;}
@@ -280,10 +287,12 @@ function attack(E,u,v){
 }
 const canReform=(E,u)=>!u.r&&!u.m&&!u.a&&(u.morale<u.max.morale||u.stamina<u.max.stamina)&&E.orders>=orderCost(E,u)&&!inContact(E,u.p,u.c);
 function reform(E,u){if(!canReform(E,u)) return false; giveOrder(E,u); gain(u,'morale',25);gain(u,'stamina',30);gain(u,'kit',10);u.r=1;u.a=1;u.m=1; return true;}
-/* at the end of its side's turn a unit turns towards the nearest enemy it knows of, unless one already stands in front of it */
+/* at the end of its side's turn a unit turns towards the nearest enemy it knows of, unless one already stands in front of it.
+   Infantry standing in a line keeps the line, and only turns against an enemy who touches it */
 function turnAbout(E,u){
+  const inLine=TYPES[u.t].line&&neighbours(u.p).some(j=>{const w=unitAt(E,j);return row(j)===row(u.p)&&w&&w.c===u.c&&TYPES[w.t].line;});
   const l=E.u.filter(v=>v.c!==u.c&&visible(E,v,u.c)).map(v=>[dist(u.p,v.p),arc(u,v.p)==='front'?0:1,v.id,v]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
-  if(l.length&&l[0][1]) u.face=Math.round(angle(u.p,l[0][3].p)/30)*30%360;
+  if(l.length&&l[0][1]&&(!inLine||l[0][0]===1)) look(u,angle(u.p,l[0][3].p));
 }
 
 /* the whole connected line steps one cell, slanting left (0) or right (1), for two orders */
