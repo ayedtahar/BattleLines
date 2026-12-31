@@ -1,4 +1,4 @@
-"""Builds js/sound-data.js by layering real recordings into battle scenes.
+"""Builds js/sound-data.js by layering real recordings into sound scenes.
 
     npm pack game-sound-effects      (997 recordings, all CC0) and unpack it
     python3 tools/mix-sounds.py path/to/package/public/sounds
@@ -112,8 +112,11 @@ s = Scene(14); s.add(crowd(0, 14), 0, .7); s.many(STEEL, 110, 0, 13.6, .5, (.8, 
 y = s.done(.6, fade=0); y = np.stack([low(y[:, c], 1500) for c in (0, 1)], 1); n = 2 * SR
 r = np.linspace(0, 1, n)[:, None]; y[:n] = y[:n] * np.sqrt(r) + y[-n:] * np.sqrt(1 - r); y = y[:-n]; out['ambience'] = y * .8 / np.abs(y).max()
 
+# the game uses only these; add a name here, and a play() call in js/game.js, to bring another scene back
+USED = ('march', 'gallop1', 'gallop2', 'line')
 data = {}
-for name, y in out.items():
+for name in USED:
+    y = out[name]
     with tempfile.TemporaryDirectory() as d:
         rate = '56k' if name == 'ambience' else '80k'
         subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-b:a',rate,'-map_metadata','-1',f'{d}/x.mp3'],input=y.astype(np.float32).tobytes(),check=True)
