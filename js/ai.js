@@ -1,10 +1,11 @@
-/* The opponent: for each order it weighs every possible move and plays the best one. */
+/* The opponent: for each order it weighs every possible move and plays the best one.
+   It plays by the same rules of sight: it only knows the enemies its own units can see. */
 function cellValue(E,u,p){
   const T=TYPES[u.t], enemies=E.u.filter(v=>v.c!==u.c), friends=E.u.filter(v=>v.c===u.c&&v!==u), s=ground(E,p);
-  const nearest=Math.min(...enemies.map(v=>dist(p,v.p))), enemyCamp=BATTLES[E.b].camps[1-u.c];
+  const enemyCamp=campOf(BATTLES[E.b],1-u.c), nearest=enemies.length?Math.min(...enemies.map(v=>dist(p,v.p))):dist(p,enemyCamp);
   const around=neighbours(p).map(j=>unitAt(E,j)).filter(v=>v&&v!==u), near=around.filter(v=>v.c!==u.c).length, linked=around.length-near;
   const hold=BATTLES[E.b].hold===u.c&&!T.mounted&&nearest>1; /* an army told to hold waits on its hill */
-  let n=(s==='h'?(hold?7:2):s==='r'?-4:s==='m'?-1.5:s==='f'?(T.mounted?-2:1):0);
+  let n=((LEVEL[s]||0)*(hold?6:2)+(s==='r'?-4:s==='m'?-2:WOODS.includes(s)?(T.mounted||T.closeOrder?-2:1):STAKES.includes(s)&&!T.mounted?2:0)-(T.pike&&s!=='.'?3:0));
   if(u.t==='general') return n-Math.abs(nearest-3)*2-near*12+Math.min(3,linked)*3;
   const weak=u.f<=T.f/2;
   if(T.range) n-=Math.abs(nearest-T.range)*2+near*5;
@@ -13,9 +14,9 @@ function cellValue(E,u,p){
   if(T.line) n+=Math.min(3,linked)*1.3;
   /* do not walk alone into charging distance */
   if(!near&&nearest<=3){const a=E.u.filter(v=>v.c!==u.c&&dist(p,v.p)<=TYPES[v.t].mv+1).length, b=friends.filter(v=>dist(p,v.p)<=2).length; n-=Math.max(0,a-b)*2+2.5;}
-  if(T.mounted&&!weak) n-=Math.min(...enemies.map(v=>dist(p,v.p)+(TYPES[v.t].closeOrder?2:0)));
+  if(T.mounted&&!weak&&enemies.length) n-=Math.min(...enemies.map(v=>dist(p,v.p)+(TYPES[v.t].closeOrder?2:0)));
   if(p===enemyCamp) n+=14; else n-=dist(p,enemyCamp)*.25;
-  const ownCamp=BATTLES[E.b].camps[u.c];
+  const ownCamp=campOf(BATTLES[E.b],u.c);
   if(p===ownCamp&&enemies.some(v=>dist(v.p,ownCamp)<=3)) n+=5;
   return n;
 }
@@ -23,15 +24,16 @@ function strikeValue(E,u,v,o){
   const x=forecast(E,u,v,o), g=v.t==='general';
   return x.loss*9+x.killed*(g?45:22)+x.pushed*5-x.riposte*(u.t==='general'?30:u.f<=1?14:6.5)+1;
 }
-function chooseMove(E){
+function chooseMove(real){
+  const E=known(real,real.side);
   let best=null; const consider=(s,c)=>{if(!best||s>best.s) best={s,...c};};
-  for(const u of E.u.filter(x=>x.c===E.side)){
-    const here=cellValue(E,u,u.p), price=orderCost(E,u)*.4;
+  for(const u of E.u.filter(x=>x.c===E.side&&!x.w)){
+    const here=cellValue(E,u,u.p), price=orderCost(E,u)*.4, weary=Math.max(0,u.e-TIRED+1)*1.3;
     for(const v of targets(E,u)) consider(strikeValue(E,u,v)-price,{k:'strike',u:u.id,v:v.id});
     for(const [p,m] of reachable(E,u)){
       const gain=cellValue(E,u,p)-here; let blow=0;
       for(const v of targets(E,u,p)) blow=Math.max(blow,strikeValue(E,u,v,{de:p,m}));
-      consider(gain+blow*.97-price,{k:'advance',u:u.id,p});
+      consider(gain+blow*.97-price-(blow?weary/2:weary),{k:'advance',u:u.id,p});
     }
     if(canReform(E,u)) consider((TYPES[u.t].f-u.f)*3-1,{k:'regroup',u:u.id});
     if(TYPES[u.t].line) for(const d of [0,1]){
@@ -44,6 +46,9 @@ function chooseMove(E){
 }
 /* plays one move; returns the event, or null when the turn is over */
 function playMove(E,rng){
+  /* troops in ambush wait together until an enemy comes within reach, or they are found */
+  const waiting=E.u.filter(u=>u.w&&u.c===E.side);
+  if(waiting.length&&(E.turn>=(BATTLES[E.b].wake||8)||waiting.some(u=>u.f<TYPES[u.t].f||E.u.some(v=>v.c!==u.c&&dist(u.p,v.p)<=Math.min(4,TYPES[u.t].mv+1)&&visible(E,v,u.c))))) for(const u of waiting) u.w=0;
   const c=chooseMove(E); if(!c) return null;
   const u=E.u.find(x=>x.id===c.u);
   if(c.k==='strike') return {...c,combat:attack(E,u,E.u.find(x=>x.id===c.v),rng)};

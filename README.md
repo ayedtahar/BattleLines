@@ -1,8 +1,8 @@
 # BattleLines
 
-A battle game on a wooden board, played in your browser. Move your blocks of soldiers, hold the line, and break the enemy's morale before yours breaks. Play against the computer, or with a friend on the same screen.
+Twenty real battles on a wooden board, played in your browser. Move your blocks of soldiers, use the ground, hide troops in the woods, and break the enemy's morale before yours breaks. Play against the computer, or with a friend on the same screen.
 
-![The BattleLines board, ready for the battle of Yarmouk](docs/battlelines.png)
+![The battle of Ain Jalut: horsemen marked with a crossed eye are hidden in the woods](docs/battlelines.png)
 
 ## Play
 
@@ -14,17 +14,30 @@ To play without the internet, download this repository and double-click `index.h
 
 | Era | Battle | You lead | Against |
 |---|---|---|---|
-| Rome | Bibracte, 58 BC | Caesar | Divico |
-| Rome | Zama, 202 BC | Scipio | Hannibal |
-| Rome | Pharsalus, 48 BC | Caesar | Pompey |
+| Antiquity | Marathon, 490 BC | Miltiades | Datis |
+| Antiquity | Gaugamela, 331 BC | Alexander | Darius III |
+| Antiquity | Lake Trasimene, 217 BC | Hannibal | Flaminius |
+| Antiquity | Cannae, 216 BC | Hannibal | Varro |
+| Antiquity | Zama, 202 BC | Scipio | Hannibal |
+| Antiquity | Bibracte, 58 BC | Caesar | Divico |
+| Antiquity | Pharsalus, 48 BC | Caesar | Pompey |
+| Antiquity | Teutoburg Forest, AD 9 | Varus | Arminius |
 | Early Islam | Yarmouk, 636 | Khalid ibn al-Walid | Vahan |
 | Early Islam | Al-Qadisiyyah, about 636 | Sa'd ibn Abi Waqqas | Rostam |
 | Early Islam | Guadalete, 711 | Tariq ibn Ziyad | Roderic |
+| Early Islam | Tours and Poitiers, 732 | Charles Martel | Abd al-Rahman al-Ghafiqi |
+| Early Islam | Talas, 751 | Ziyad ibn Salih | Gao Xianzhi |
 | Middle Ages | Hastings, 1066 | William | Harold |
 | Middle Ages | Hattin, 1187 | Saladin | Guy of Lusignan |
+| Middle Ages | Las Navas de Tolosa, 1212 | Alfonso VIII | Muhammad al-Nasir |
+| Middle Ages | Bouvines, 1214 | Philip Augustus | Otto IV |
+| Middle Ages | Ain Jalut, 1260 | Qutuz | Kitbuqa |
+| Middle Ages | Kulikovo, 1380 | Dmitry of Moscow | Mamai |
 | Middle Ages | Agincourt, 1415 | Henry V | Charles d'Albret |
 
-The commanders and dates are real. The maps, troop numbers and strengths are invented to make a good game.
+The commanders, the dates, the kinds of troops and the main features of the ground are real: the marsh at Marathon, the ravines at Yarmouk, the ridge at Hastings, the mud at Agincourt. The size of each army is an estimate, and historians still disagree.
+
+Some things are invented to make a good game: the exact maps, the number of blocks and their strength. A few famous stories may be later legends, and the game says so.
 
 The Muslim commanders are shown by their standard, never as a person.
 
@@ -35,7 +48,14 @@ The Muslim commanders are shown by their standard, never as a person.
 3. Tap a light cell to move, or an enemy ringed in red to attack. The game shows the likely losses first.
 4. You have four orders per turn. Then tap "End turn".
 
-Three tips: keep your infantry side by side, hold the hills, and attack one enemy from several sides. The "Rules" button explains the rest.
+The ground decides a lot:
+
+- **Hills**: you see further and fight better from above, but climbing tires your men.
+- **Fatigue**: marching fast, climbing, mud and fighting tire a unit. Tired units (amber drop) and exhausted ones (red drops) roll fewer dice. Let them rest.
+- **Sight**: woods and hills hide troops. Dark cells are places nobody on your side can see.
+- **Ambush**: a unit that starts hidden hits harder, and the enemy cannot strike back.
+
+The computer follows the same rules: it only knows what its own units can see. The "Rules" button explains the rest.
 
 ## For developers
 
