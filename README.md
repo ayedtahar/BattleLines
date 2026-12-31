@@ -45,3 +45,9 @@ With [Node.js](https://nodejs.org) installed:
 
 - `node tests/rules.js` checks the rules.
 - `node tests/balance.js` makes the computer play against itself, to measure how hard each battle is.
+
+`python3 tools/mix-sounds.py` rebuilds the sounds; the steps are at the top of that file.
+
+## Credits
+
+The sounds are mixed from real recordings in [game-sound-effects](https://www.npmjs.com/package/game-sound-effects), all CC0 (free to use, no credit required). They come from Kenney, OpenGameArt and Freesound.
