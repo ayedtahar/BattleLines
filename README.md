@@ -28,9 +28,10 @@ The Muslim commanders are shown by their standard, never as a person.
 
 ## How to play
 
-1. Your army is at the bottom. Tap one of your units.
-2. Tap a light cell to move, or an enemy ringed in red to attack. The game shows the likely losses first.
-3. You have four orders per turn. Then tap "End turn".
+1. Choose a battle in the list, then tap the big "Play" button on the board.
+2. Your army is at the bottom. Tap one of your units.
+3. Tap a light cell to move, or an enemy ringed in red to attack. The game shows the likely losses first.
+4. You have four orders per turn. Then tap "End turn".
 
 Three tips: keep your infantry side by side, hold the hills, and attack one enemy from several sides. The "Rules" button explains the rest.
 

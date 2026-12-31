@@ -41,6 +41,7 @@ function render(){
   [...G.children].forEach(g=>{if(!seen.has(g.id)) g.remove();});
   $('score').innerHTML=[0,1].map(c=>`<div class="side c${c}${!menu&&E.side===c?' playing':''}"><b>${B.peoples[c]}</b><span class="morale" role="img" aria-label="Morale ${E.morale[c]} of ${B.morale[c]}">${[...Array(B.morale[c]).keys()].map(k=>`<i class="${k<E.morale[c]?'':'empty'}"></i>`).join('')}</span></div>`).join('');
   $('panel').innerHTML=menu?menuView():E.over?endView():turnView(u);
+  $('start').hidden=!menu; $('start').textContent=`▶ Play ${BATTLES[choice].name}`;
   save();
 }
 
@@ -50,8 +51,7 @@ function menuView(){
   const eras=[...new Set(Object.values(BATTLES).map(b=>b.era))];
   return `<h2>Choose a battle</h2>${eras.map(era=>`<h3>${era}</h3><div class="battles">${Object.entries(BATTLES).filter(([,b])=>b.era===era).map(([k,b])=>`<button class="battle" data-a="battle" data-v="${k}" aria-pressed="${k===choice}"><b>${b.name}</b><span>${b.date}</span></button>`).join('')}</div>`).join('')}
   <div class="brief"><p><b>${B.leaders[0]} against ${B.leaders[1]}.</b> ${B.level}.</p><p>${B.text}</p><p>${B.tip}</p></div>
-  <div class="row"><button data-a="twoPlayers" data-v="0" class="${twoPlayers?'':'gold'}" aria-pressed="${!twoPlayers}">Against the computer</button><button data-a="twoPlayers" data-v="1" class="${twoPlayers?'gold':''}" aria-pressed="${twoPlayers}">Two players</button></div>
-  <button class="gold" data-a="begin">Start the battle</button>`;
+  <div class="row"><button data-a="twoPlayers" data-v="0" class="${twoPlayers?'':'gold'}" aria-pressed="${!twoPlayers}">Against the computer</button><button data-a="twoPlayers" data-v="1" class="${twoPlayers?'gold':''}" aria-pressed="${twoPlayers}">Two players</button></div>`;
 }
 function turnView(u){
   const B=BATTLES[E.b], canPlay=humanTurn(), v=unitById(target);
@@ -171,7 +171,7 @@ $('board').addEventListener('keydown',e=>{
   else if(e.key==='Enter'||e.key===' ') tapCell(cursor); else return; e.preventDefault();
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&selected!==null&&!$('rules').open){selected=target=null;render();}});
-$('menu-open').onclick=openMenu; $('rules-open').onclick=()=>$('rules').showModal(); $('rules-close').onclick=()=>$('rules').close();
+$('start').onclick=()=>begin(choice); $('menu-open').onclick=openMenu; $('rules-open').onclick=()=>$('rules').showModal(); $('rules-close').onclick=()=>$('rules').close();
 $('rules-body').innerHTML=`<p>Break the enemy’s morale before yours breaks. Each unit destroyed costs one point, a general two. Ending your turn on the enemy camp costs them one as well. On turn ${NIGHTFALL} night falls, and the army that kept more of its morale wins.</p>
 <h3>Giving orders</h3><ul><li>You have ${ORDERS} orders per turn. One order lets a unit move, then attack.</li><li>“Advance the line” moves all the line infantry standing side by side, for two orders. Any of them can then attack for one more order.</li><li>A unit stops when it meets an enemy, and when it enters a forest, a river or mud. Units can pass through friends.</li></ul>
 <h3>Fighting</h3><ul><li>The attacker rolls its dice. Each die that reaches the target’s number costs the target one strength.</li><li>Two losses at once drive the target back, and it cannot strike back. With nowhere to go, it loses one more.</li><li>Otherwise it strikes back with one die less. Nobody strikes back at shooters.</li></ul>
