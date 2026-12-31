@@ -1,0 +1,92 @@
+/* Battlefields. Player side at the bottom, enemy at the top.
+   Map: . plain, h hill, f forest, r river, g ford, m mud.
+   Troops: L cohort, P African veterans, W warriors, V velites, A archers, C cavalry, E elephants, G general,
+           S spearmen, F foot soldiers, R riders, H horse archers, K knights, B longbowmen, X shield wall.
+   generals: how each commander is drawn. "banner" shows a standard and no person.
+   hold: the side that waits on high ground instead of advancing.
+   tired: strength each unit of that side has already lost when the battle starts. tiredWings: the enemy wings start one weaker. */
+const BATTLES={
+  bibracte:{
+    era:'Rome',name:'Bibracte',date:'58 BC',level:'Easy',morale:[8,8],camps:[85,4],
+    leaders:['Caesar','Divico'],peoples:['Rome','Helvetii'],
+    ground:['#8f9c4c','#a7ad5b'],colors:[['#b32c22','#7c1a15','#f3c95c'],['#1f6470','#123e47','#e6d7a4']],
+    text:'Caesar holds the slope. The Helvetii climb towards him in a mass, and the Boii are coming round his left.',
+    tip:'Keep the hill, let them wear themselves out, then come down as a line. On turn 4, watch your left.',
+    them:['.W..G..W.','CWWWWWWWC','...V.V...'],us:['..VV..V..','CLLLLLL.C','....G....'],
+    reinforcements:[{turn:4,c:1,u:[['warrior',0,4],['warrior',0,5]],text:'The Boii and Tulingi appear on your left!'}],
+    map:['...h.....','.f.....f.','ff.....ff','.........','....f....','.......f.','..hhh....','.hhhhhh..','f.......f','.........'],
+  },
+  zama:{
+    era:'Rome',name:'Zama',date:'202 BC',level:'Medium',morale:[8,8],camps:[85,4],
+    leaders:['Scipio','Hannibal'],peoples:['Rome','Carthage'],
+    ground:['#c79f5d','#d8b775'],colors:[['#b32c22','#7c1a15','#f3c95c'],['#3d3a82','#24224f','#f0e2b8']],
+    text:'A bare plain. Hannibal sends his elephants first and saves his veterans for the end.',
+    tip:'Drive the elephants back with javelins: they panic among their own troops. Then win the wings with your cavalry.',
+    them:['.PP.G.PP.','CWW.W.WWC','..E.E.E..'],us:['..V.V.V..','CLL.L.LLC','....G....'],
+    map:['.........','..h......','.........','......h..','.........','.........','..h......','.......h.','.........','.........'],
+  },
+  pharsalus:{
+    era:'Rome',name:'Pharsalus',date:'48 BC',level:'Hard',morale:[7,7],camps:[85,4],
+    leaders:['Caesar','Pompey'],peoples:['Caesar','Pompey'],
+    ground:['#a9a051','#bdb266'],colors:[['#b32c22','#7c1a15','#f3c95c'],['#22509a','#14305f','#e8e4d4']],
+    text:'The river covers your left. Pompey has the numbers, and all his cavalry is about to sweep round your right.',
+    tip:'Your right decides everything. Keep cohorts in reserve to face the horsemen, as Caesar did.',
+    them:['..LLGLL..','.LLLLL.CC','..A..A.CC'],us:['....V....','.LLLLL.LL','...LG.C..'],
+    map:['r......h.','r.....hh.','.r.......','.r.......','.g...f...','.r.......','.r.....h.','r........','r...h....','r........'],
+  },
+  yarmouk:{
+    era:'Early Islam',name:'Yarmouk',date:'636',level:'Easy',morale:[8,8],camps:[85,4],generals:['banner','lord'],
+    leaders:['Khalid ibn al-Walid','Vahan'],peoples:['Rashidun army','Byzantines'],
+    ground:['#b89a5a','#c8ad6c'],colors:[['#1f6b45','#12442b','#f4ecd2'],['#7a2466','#4c143f','#f0d27c']],
+    text:'A larger Byzantine army advances between ravines. Khalid keeps his horsemen together as a mobile reserve.',
+    tip:'Hold with your infantry. Send all your riders against one wing, then strike the line from behind.',
+    them:['.SS.G.SS.','.CSSSSSSC','..A.A.A..'],us:['..A...A..','.FFFFFFF.','.RRRGRRR.'],
+    map:['r......h.','r........','.r.......','.r.......','.g.......','.r.......','.r..h....','r...hh...','r........','r........'],
+  },
+  qadisiyyah:{
+    era:'Early Islam',name:'Al-Qadisiyyah',date:'about 636',level:'Hard',morale:[7,9],camps:[85,4],generals:['banner','lord'],
+    leaders:['Sa’d ibn Abi Waqqas','Rostam'],peoples:['Rashidun army','Sasanians'],
+    ground:['#c9a765','#d6b87c'],colors:[['#1f6b45','#12442b','#f4ecd2'],['#a3541a','#6b340c','#f3dfa6']],
+    text:'Rostam has crossed the canal with his war elephants. Behind him, only a few fords lead back.',
+    tip:'Shoot the elephants first. Then push the Persians back: an army with water behind it has nowhere to go.',
+    them:['....G....','CSS.S.SSC','.SE.E.ES.'],us:['.A..A..A.','.FFFFFFF.','.RR.G.RR.'],
+    reinforcements:[{turn:3,c:0,u:[['rider',0,9],['rider',8,9]],text:'Horsemen arrive from Syria!'}],
+    map:['rrgrrrgrr','.........','.........','.........','..h......','......h..','.........','.........','....h....','.........'],
+  },
+  guadalete:{
+    era:'Early Islam',name:'Guadalete',date:'711',level:'Medium',morale:[7,9],camps:[85,4],generals:['banner','lord'],
+    leaders:['Tariq ibn Ziyad','Roderic'],peoples:['Umayyad army','Visigoths'],
+    ground:['#9aa152','#afb265'],colors:[['#1f6b45','#12442b','#f4ecd2'],['#2f4d8c','#1a2e58','#ecd9a0']],
+    text:'Tariq has crossed the strait with a small, fast army. King Roderic brings a larger one, but its wings are unsure.',
+    tip:'The Visigoth wings start weakened. Break them early, then close on the centre from both sides.',
+    them:['..SSGSS..','.WSSSSSW.','CW.....WC'],us:['..A.F.A..','.FFFFFF..','.RR.G.RR.'],tiredWings:1,
+    map:['..f...f..','.........','.........','.f......h','........h','rrr......','...rgrgrr','.........','.h.......','.........'],
+  },
+  hastings:{
+    era:'Middle Ages',name:'Hastings',date:'1066',level:'Hard',morale:[7,9],hold:1,camps:[85,4],generals:['lord','lord'],
+    leaders:['William','Harold'],peoples:['Normans','English'],
+    ground:['#7f9448','#94a558'],colors:[['#b32c22','#7c1a15','#f3c95c'],['#2b5a3a','#183723','#e9d9a2']],
+    text:'Harold’s shield wall stands along the ridge. Every charge has to go uphill.',
+    tip:'Wear the wall down with arrows. If warriors come down after you, cut them off with your knights.',
+    them:['.W.WGW.W.','WXXXXXXXW','..W...W..'],us:['..A...A..','.SSSSSSS.','.KK.G.K..'],
+    map:['ff.....ff','fhhhhhhhf','.hhhhhhh.','.........','.........','.f.......','.......m.','.........','.........','.........'],
+  },
+  hattin:{
+    era:'Middle Ages',name:'Hattin',date:'1187',level:'Easy',morale:[8,7],camps:[85,4],generals:['banner','lord'],tired:[0,1],
+    leaders:['Saladin','Guy of Lusignan'],peoples:['Ayyubids','Crusaders'],
+    ground:['#c4a45c','#d2b572'],colors:[['#b8860f','#7a5706','#fff3cf'],['#8f2630','#5b141b','#f3ead4']],
+    text:'The crusaders have marched all day without water and stand below the Horns of Hattin. Every unit starts tired.',
+    tip:'Keep shooting and stay out of reach. Their knights still hit hard: surround them before you close in.',
+    them:['..S.G.S..','.SSSSSSS.','KK.K.K.KK'],us:['.H.H.H.H.','..FFFFF..','.RR.G.RR.'],
+    map:['..hh.hh..','..h...h..','.........','.........','.h.......','.......h.','.........','.........','.........','.........'],
+  },
+  agincourt:{
+    era:'Middle Ages',name:'Agincourt',date:'1415',level:'Medium',morale:[6,9],camps:[85,4],generals:['lord','lord'],
+    leaders:['Henry V','Charles d’Albret'],peoples:['English','French'],
+    ground:['#8c8f4a','#9d9c58'],colors:[['#b32c22','#7c1a15','#f3c95c'],['#2450a4','#142f66','#f1d679']],
+    text:'A narrow field of wet ploughland between two woods. The French are many, but the mud is deep.',
+    tip:'Stay behind the mud and shoot. Whoever attacks out of it rolls one die less.',
+    them:['..SSGSS..','.SSSSSSS.','.KKK.KKK.'],us:['.B.....B.','.BSSSSSB.','..S.G.S..'],
+    map:['f.......f','f.......f','ff.....ff','f.......f','ffmmmmmff','fmmmmmmmf','ff.....ff','f.......f','f.......f','.........'],
+  },
+};

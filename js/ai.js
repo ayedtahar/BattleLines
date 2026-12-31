@@ -1,0 +1,52 @@
+/* The opponent: for each order it weighs every possible move and plays the best one. */
+function cellValue(E,u,p){
+  const T=TYPES[u.t], enemies=E.u.filter(v=>v.c!==u.c), friends=E.u.filter(v=>v.c===u.c&&v!==u), s=ground(E,p);
+  const nearest=Math.min(...enemies.map(v=>dist(p,v.p))), enemyCamp=BATTLES[E.b].camps[1-u.c];
+  const around=neighbours(p).map(j=>unitAt(E,j)).filter(v=>v&&v!==u), near=around.filter(v=>v.c!==u.c).length, linked=around.length-near;
+  const hold=BATTLES[E.b].hold===u.c&&!T.mounted&&nearest>1; /* an army told to hold waits on its hill */
+  let n=(s==='h'?(hold?7:2):s==='r'?-4:s==='m'?-1.5:s==='f'?(T.mounted?-2:1):0);
+  if(u.t==='general') return n-Math.abs(nearest-3)*2-near*12+Math.min(3,linked)*3;
+  const weak=u.f<=T.f/2;
+  if(T.range) n-=Math.abs(nearest-T.range)*2+near*5;
+  else if(weak) n+=Math.min(nearest,4)*1.5-near*3;
+  else n-=nearest*(hold?.4:2.2)+Math.max(0,near-1)*3;
+  if(T.line) n+=Math.min(3,linked)*1.3;
+  /* do not walk alone into charging distance */
+  if(!near&&nearest<=3){const a=E.u.filter(v=>v.c!==u.c&&dist(p,v.p)<=TYPES[v.t].mv+1).length, b=friends.filter(v=>dist(p,v.p)<=2).length; n-=Math.max(0,a-b)*2+2.5;}
+  if(T.mounted&&!weak) n-=Math.min(...enemies.map(v=>dist(p,v.p)+(TYPES[v.t].closeOrder?2:0)));
+  if(p===enemyCamp) n+=14; else n-=dist(p,enemyCamp)*.25;
+  const ownCamp=BATTLES[E.b].camps[u.c];
+  if(p===ownCamp&&enemies.some(v=>dist(v.p,ownCamp)<=3)) n+=5;
+  return n;
+}
+function strikeValue(E,u,v,o){
+  const x=forecast(E,u,v,o), g=v.t==='general';
+  return x.loss*9+x.killed*(g?45:22)+x.pushed*5-x.riposte*(u.t==='general'?30:u.f<=1?14:6.5)+1;
+}
+function chooseMove(E){
+  let best=null; const consider=(s,c)=>{if(!best||s>best.s) best={s,...c};};
+  for(const u of E.u.filter(x=>x.c===E.side)){
+    const here=cellValue(E,u,u.p), price=orderCost(E,u)*.4;
+    for(const v of targets(E,u)) consider(strikeValue(E,u,v)-price,{k:'strike',u:u.id,v:v.id});
+    for(const [p,m] of reachable(E,u)){
+      const gain=cellValue(E,u,p)-here; let blow=0;
+      for(const v of targets(E,u,p)) blow=Math.max(blow,strikeValue(E,u,v,{de:p,m}));
+      consider(gain+blow*.97-price,{k:'advance',u:u.id,p});
+    }
+    if(canReform(E,u)) consider((TYPES[u.t].f-u.f)*3-1,{k:'regroup',u:u.id});
+    if(TYPES[u.t].line) for(const d of [0,1]){
+      const plan=linePlan(E,u,d); if(plan.length<3) continue;
+      let s=0; for(const [id,j] of plan){const x=E.u.find(y=>y.id===id);s+=cellValue(E,x,j)-cellValue(E,x,x.p);}
+      consider(s/2,{k:'line',u:u.id,d});
+    }
+  }
+  return best&&best.s>.3?best:null;
+}
+/* plays one move; returns the event, or null when the turn is over */
+function playMove(E,rng){
+  const c=chooseMove(E); if(!c) return null;
+  const u=E.u.find(x=>x.id===c.u);
+  if(c.k==='strike') return {...c,combat:attack(E,u,E.u.find(x=>x.id===c.v),rng)};
+  ({advance:()=>move(E,u,c.p),regroup:()=>reform(E,u),line:()=>advanceLine(E,u,c.d)})[c.k]();
+  return c;
+}

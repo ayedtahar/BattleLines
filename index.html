@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BattleLines</title>
+<meta name="description" content="A turn-based battle game on a wooden board: nine battles from ancient Rome to the Middle Ages.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+<style id="colors"></style>
+</head>
+<body>
+<header>
+  <h1>BattleLines</h1>
+  <div id="score" aria-live="polite"></div>
+  <nav><button id="rules-open">Rules</button><button id="menu-open">Battles</button></nav>
+</header>
+<main>
+  <div id="table"><svg id="board" tabindex="0" role="application" aria-label="Battle board. Arrow keys move the cursor, Enter acts."></svg><div id="banner" role="status"></div></div>
+  <aside id="panel"></aside>
+</main>
+<dialog id="rules"><h2>Rules</h2><div id="rules-body"></div><button id="rules-close" class="gold">Back to the battle</button></dialog>
+<script src="js/rules.js"></script>
+<script src="js/battles.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
