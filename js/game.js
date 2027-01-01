@@ -77,10 +77,11 @@ function render(){
 const STEPS=[250,500,1000,2000,2500,5000,10000,20000], SQUARES=28;
 const step=()=>STEPS.find(n=>Math.max(...E.full)/n<=SQUARES);
 function strength(c){
-  const f=armyForce(E,c), n=step(), morale=E.heart[c], part=x=>Math.round(100*Math.max(0,Math.min(1,x)));
+  const X=BATTLES[E.b].escape, out=!tale&&X?.c===c&&(E.saved||{units:0,men:0,worth:0}), f=armyForce(E,c), n=step(), morale=E.heart[c], part=x=>Math.round(100*Math.max(0,Math.min(1,x)));
+  if(out){f.men+=out.men;f.worth+=out.worth;} /* those who got away are not lost */
   const squares=[...Array(Math.ceil(Math.max(E.full[c],f.worth)/n)).keys()].map(k=>`<i style="--men:${part(f.men/n-k)}%;--worth:${part(f.worth/n-k)}%"></i>`).join('');
   const about=x=>count(Math.round(x/100)*100);
-  return `<span class="squares" role="img" aria-label="${about(f.men)} men, worth ${about(f.worth)} ordinary foot soldiers">${squares}</span><small>${tale?f.men?'still on the field':'beaten':`${about(f.men)} men · <span class="${E.morale[c]<=morale*.34?'low':''}">morale ${E.morale[c]}/${morale}</span>`}</small>`;
+  return `<span class="squares" role="img" aria-label="${about(f.men)} men, worth ${about(f.worth)} ordinary foot soldiers">${squares}</span><small>${tale?f.men?'still on the field':'beaten':`${about(f.men)} men · <span class="${E.morale[c]<=morale*.34?'low':''}">morale ${E.morale[c]}/${morale}</span>${out?`</small><small class="out">${out.units} of ${needed(E)} got away`:''}`}</small>`;
 }
 
 /* ---- side panel ---- */
@@ -162,9 +163,10 @@ const verdict=x=>[x.side==='rear'?'You strike from behind.':x.side==='side'?'You
 const fightView=e=>`<div class="combat"><h3>${unitName(e.nu,e.cu)} against ${unitName(e.nv,1-e.cu)}</h3><p>${describe(e)}</p>${e.mods.length?`<ul>${e.mods.map(([t,n])=>`<li><span>${t}</span><span>${percent(n)}</span></li>`).join('')}</ul>`:''}</div>`;
 function endView(){
   const B=BATTLES[E.b], g=E.over.g, q=E.over.cause==='night';
+  const away=E.over.cause==='escape';
   const title=g<0?'Nobody wins':twoPlayers?`${B.leaders[g]} wins`:g===me?'Victory':'Defeat';
   const next=Object.keys(BATTLES)[Object.keys(BATTLES).indexOf(E.b)+1];
-  return `<h2 style="font-size:36px">${title}</h2><p>${q?'Night parts the armies.':E.over.cause==='general'?`${B.leaders[1-g]} ${E.over.fled?'flees':'falls'} on turn ${E.turn}. Without a commander, the army gives up.`:`${B.peoples[1-g]}: morale breaks on turn ${E.turn} and the army runs.`}</p>
+  return `<h2 style="font-size:36px">${title}</h2><p>${q?'Night parts the armies.':away?`${B.peoples[g]}: ${E.saved.units} units break out of the trap on turn ${E.turn}.`:E.over.cause==='general'?`${B.leaders[1-g]} ${E.over.fled?'flees':'falls'} on turn ${E.turn}. Without a commander, the army gives up.`:`${B.peoples[1-g]}: morale breaks on turn ${E.turn} and the army runs.`}</p>
   <div class="brief"><h3>What really happened</h3><button data-a="tale">▶ Watch it on the map</button><p>${B.past}</p></div>
   <div class="combat"><ul>${both().map(c=>`<li><span>${B.peoples[c]}, losses</span><b>${count(E.losses[c])}</b></li><li><span>${B.peoples[c]}, units standing</span><b>${E.u.filter(u=>u.c===c).length}</b></li>`).join('')}</ul></div>
   ${g===me&&!twoPlayers&&next?`<button class="gold" data-a="nextBattle" data-v="${next}">Next battle: ${BATTLES[next].name}</button>`:''}
@@ -236,7 +238,7 @@ function tapCell(i){
   if(!humanTurn()) return;
   if(u&&u.c===E.side){
     if(v&&v.c!==u.c&&targets(E,u).includes(v)){if(target===v.id) return strike(); target=v.id; return render();}
-    if((!v||!visible(E,v,E.side))&&reachable(E,u).has(i)){const b=inView();remember();const w=move(E,u,i);afterMove(b);moveSound(u);if(w.found.length){log(`${unitName(u.t,u.c)}: hidden enemies found!`);announce('Hidden enemies!',1100);}lastFight=null;target=null;if(!targets(E,u).length) selected=null;return render();}
+    if((!v||!visible(E,v,E.side))&&reachable(E,u).has(i)){const b=inView();remember();const w=move(E,u,i);afterMove(b);moveSound(u);if(w.left) gotAway(u);if(w.found.length){log(`${unitName(u.t,u.c)}: hidden enemies found!`);announce('Hidden enemies!',1100);}lastFight=null;target=null;if(w.left||!targets(E,u).length) selected=null;render();if(E.over) finish();return;}
   }
   const w=v&&shows(v)?v:null; target=null; selected=w&&w.id!==selected?w.id:null; if(w) lastFight=null; render();
 }
@@ -244,8 +246,9 @@ function strike(){
   const u=unitById(selected), v=unitById(target); if(!humanTurn()||!u||!v) return;
   undoStack=[]; const e=attack(E,u,v); target=null; selected=!E.over&&u.a===2&&reachable(E,u).size?u.id:null; showFight(e); if(E.over) finish();
 }
+function gotAway(u){log(`${unitName(u.t,u.c)} got away: ${E.saved.units} of ${needed(E)}.`);if(!E.over) announce(`${E.saved.units} of ${needed(E)} units got away`,1100);}
 const moveSound=u=>play(TYPES[u.t].mounted||u.t==='general'?'gallop':'march');
-function finish(){announce(E.over.g<0?'Night falls':E.over.cause==='general'?`${BATTLES[E.b].leaders[1-E.over.g]} ${E.over.fled?'flees':'falls'}! The battle is over`:`${BATTLES[E.b].peoples[1-E.over.g]}: the army breaks`,1800);}
+function finish(){announce(E.over.g<0?'Night falls':E.over.cause==='escape'?`${BATTLES[E.b].peoples[E.over.g]} breaks out of the trap!`:E.over.cause==='general'?`${BATTLES[E.b].leaders[1-E.over.g]} ${E.over.fled?'flees':'falls'}! The battle is over`:`${BATTLES[E.b].peoples[1-E.over.g]}: the army breaks`,1800);}
 async function passTurn(){
   if(!humanTurn()) return;
   selected=target=lastFight=null; undoStack=[]; switchSide(); if(twoPlayers&&!E.over){handover=true;render();return;} await next();
@@ -263,11 +266,12 @@ async function next(delay=550){
   if(E.side===me) return;
   const n=gameId; busy=true; render(); await wait(delay);
   while(n===gameId&&!E.over){
-    const before=new Set(E.u.filter(v=>visible(E,v,me)).map(v=>v.id)), e=playMove(E); if(!e) break;
-    const noticed=e.combat||(e.k==='line'?E.u.some(v=>v.c!==me&&visible(E,v,me)):before.has(e.u)||visible(E,unitById(e.u),me));
+    const before=new Set(E.u.filter(v=>visible(E,v,me)).map(v=>v.id)), all=[...E.u], saved=E.saved?.units||0, e=playMove(E); if(!e) break;
+    const mover=all.find(u=>u.id===e.u), left=(E.saved?.units||0)>saved;
+    const noticed=e.combat||(e.k==='line'?E.u.some(v=>v.c!==me&&visible(E,v,me)):left||before.has(e.u)||visible(E,mover,me));
     if(e.combat){if(e.combat.surprise&&e.combat.v!==undefined) announce('Ambush!',900);showFight(e.combat);await wait(850);}
     else if(!noticed){await wait(40);} /* the player must not learn of moves made out of sight */
-    else{if(e.k==='line') log(`${BATTLES[E.b].leaders[1-me]} moves the whole line forward.`);if(e.k==='advance') moveSound(unitById(e.u)); else if(e.k==='line') play('line');render();await wait(260);}
+    else{if(e.k==='line') log(`${BATTLES[E.b].leaders[1-me]} moves the whole line forward.`);if(e.k==='advance') moveSound(mover); else if(e.k==='line') play('line');if(left) gotAway(mover);render();await wait(left?1100:260);}
   }
   if(n!==gameId) return;
   busy=false; if(E.over){render();return finish();}
@@ -280,7 +284,7 @@ const ACTIONS={
   undo:()=>{if(!humanTurn()||!undoStack.length) return;E=JSON.parse(undoStack.pop());selected=target=null;render();},
   tale:()=>{selected=target=null;$('banner').classList.remove('shown');tale={real:E,n:0,auto:true,run:0};build();if(innerWidth<=900) scrollTo(0,0);scene(0);}, closeTale,
   scene:d=>{tale.auto=false;scene(tale.n+ +d);}, pause:()=>{tale.auto=!tale.auto;if(tale.auto) scene(tale.n+1);else render();},
-  line:d=>{const u=unitById(selected);if(!humanTurn()||!u) return;const av=JSON.stringify(E);const b=inView();if(advanceLine(E,u,+d)){undoStack.push(av);afterMove(b);play('line');lastFight=null;}render();},
+  line:d=>{const u=unitById(selected);if(!humanTurn()||!u) return;const av=JSON.stringify(E);const b=inView();if(advanceLine(E,u,+d)){undoStack.push(av);afterMove(b);play('line');lastFight=null;if(!unitById(selected)) selected=null;}render();if(E.over) finish();},
   reform:()=>{const u=unitById(selected);if(!humanTurn()||!u) return;remember();reform(E,u);selected=null;render();},
 };
 function openMenu(){gameId++;tale=null;busy=handover=false;menu=true;selected=target=lastFight=null;undoStack=[];choice=E.b;E=fresh(choice);logLines=[];build();render();}
@@ -300,8 +304,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&tale&&!$('rules').open) clos
 const showSound=()=>{$('sound').setAttribute('aria-pressed',soundOn);}; showSound();
 $('sound').onclick=()=>{setSound(!soundOn);showSound();};
 $('start').onclick=()=>{if(!handover) return begin(choice);handover=false;render();announce(`${BATTLES[E.b].leaders[E.side]} to play`,900);}; $('menu-open').onclick=openMenu; $('rules-open').onclick=()=>$('rules').showModal(); $('rules-close').onclick=()=>$('rules').close();
-$('rules-body').innerHTML=`<h3>The squares above the map</h3><p><b>Full squares</b> are the men still fighting. <b>Pale squares</b> are what their weapons, armour, courage and experience add. <b>Dark squares</b> are what has been lost. Both armies use the same scale, so you can compare them at a glance.</p><h3>How to win</h3><p>Break the enemy’s morale before yours breaks. Each unit that runs away costs one point. <b>If a general falls or flees, his army gives up at once and the battle is over.</b> Ending your turn on the enemy camp costs them one as well. On turn ${NIGHTFALL} night falls, and the army that kept more of its morale wins.</p>
-<h3>Giving orders</h3><ul><li>On your turn, <b>each of your units can move once, then attack once</b>. A gold ring means that it can still do something. Then tap “End turn”.</li><li>The difficulty changes the morale of the computer’s army, and nothing else: a third less on Easy, a third more on Hard.</li><li>The “Line” buttons, next to Undo, move all the line infantry standing side by side by one cell. Each of them can then attack.</li><li>A unit stops when it meets an enemy, when it climbs, and when it enters a wood or mud. Units can pass through friends. Nobody crosses a river, a lake, a ravine or a high mountain. The only way over a river is a bridge.</li></ul>
+$('rules-body').innerHTML=`<h3>The squares above the map</h3><p><b>Full squares</b> are the men still fighting. <b>Pale squares</b> are what their weapons, armour, courage and experience add. <b>Dark squares</b> are what has been lost. Both armies use the same scale, so you can compare them at a glance.</p><h3>How to win</h3><p>Break the enemy’s morale before yours breaks. Each unit that runs away costs one point. <b>If a general falls or flees, his army gives up at once and the battle is over.</b> Ending your turn on the enemy camp costs them one as well. At Lake Trasimene, the Romans can also win by getting enough units out of the trap, through the cells with gold arrows. On turn ${NIGHTFALL} night falls, and the army that kept more of its morale wins.</p>
+<h3>Giving orders</h3><ul><li>On your turn, <b>each of your units can move once, then attack once</b>. A gold ring means that it can still do something. Then tap “End turn”.</li><li>The difficulty changes the morale of the computer’s army: a third less on Easy, a third more on Hard. At Lake Trasimene, it also changes how many Roman units must get away.</li><li>The “Line” buttons, next to Undo, move all the line infantry standing side by side by one cell. Each of them can then attack.</li><li>A unit stops when it meets an enemy, when it climbs, and when it enters a wood or mud. Units can pass through friends. Nobody crosses a river, a lake, a ravine or a high mountain. The only way over a river is a bridge.</li></ul>
 <h3>The numbers of a unit</h3><ul><li>There is no luck in this game. The same attack always gives the same result, and you see it before you attack.</li><li><b>Men</b>: fewer men, weaker attack. The cream bar on each block. Each army is as large as historians think it was, so a unit does not stand for the same number of men on both sides. The larger army has <b>deeper ranks</b>: its attacks are stronger, up to ${DEEPER}%.</li><li><b>Morale</b>: courage. The green bar on each block, red when it is nearly gone.</li><li><b>Armour</b> stops part of every blow. <b>Weapons</b> give the force of the attack. Both wear out as they are used.</li><li><b>Stamina</b>: spent by running, climbing and fighting.</li><li><b>Charge</b>: extra force for a unit that attacks after a run on open ground.</li><li>A unit <b>runs away</b> when its morale reaches 0, or when fewer than a quarter of its men are left. Its neighbours lose morale when they see it.</li></ul>
 <h3>Fighting</h3><ul><li>Each weapon is good against some enemies and bad against others. Spears stop horses from the front. Swords get past spears. Axes break heavy armour. Javelins bring down elephants.</li><li><b>Front, side and back</b>: the small round compass on each block shows where it looks. From the side: +25%. From behind: +60%, and it cannot strike back. “From behind” means that you got past the line, into the ground the unit is defending.</li><li><b>Horsemen against spears and pikes</b>: from the front there is no charge, and the horses are hit first. From the side, some of the spears turn in time, unless another of your units already holds the enemy, or it is an ambush. So pin them first, then send the horsemen round.</li><li>A unit looks where it walks or strikes. At the end of its turn it turns towards the nearest enemy, but infantry in a line keeps the line until an enemy touches it.</li><li>A unit that loses ${SHOCK} morale in one attack falls back. With nowhere to go, it loses 15 more.</li><li>Otherwise it strikes back, with 30% less force. Nobody strikes back at shooters.</li></ul>
 <h3>Shooting</h3><ul><li>Each kind of shooter has its own range: longbows 5 cells, bows, crossbows, slings and steppe horse archers 4, mamluks, Persian archers and light horse with javelins 3, javelins thrown on foot 2. The dashed red line shows it when you tap a unit.</li><li>Beyond 2 cells, each cell takes 10% off the force. Every volley uses up arrows, and so weapons.</li><li>Horse archers, light horse, slingers and skirmishers can <b>shoot, then move away</b>. Crossbowmen cannot shoot in a turn when they move.</li></ul>

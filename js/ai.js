@@ -1,5 +1,6 @@
 /* The opponent: it weighs every possible move of every unit, plays the best one, and starts again until nothing is worth doing.
    It plays by the same rules of sight: it only knows the enemies its own units can see. */
+const GETAWAY=3, BLOCK=8;
 function cellValue(E,u,p){
   const T=TYPES[u.t], enemies=E.u.filter(v=>v.c!==u.c), friends=E.u.filter(v=>v.c===u.c&&v!==u), s=ground(E,p);
   const enemyCamp=campOf(BATTLES[E.b],1-u.c), nearest=enemies.length?Math.min(...enemies.map(v=>dist(p,v.p))):dist(p,enemyCamp);
@@ -20,6 +21,9 @@ function cellValue(E,u,p){
   if(!near&&nearest<=3){const a=E.u.filter(v=>v.c!==u.c&&dist(p,v.p)<=TYPES[v.t].mv+1).length, b=friends.filter(v=>dist(p,v.p)<=2).length; n-=Math.max(0,a-b)*2+2.5;}
   if(T.mounted&&!weak&&enemies.length) n-=Math.min(...enemies.map(v=>dist(p,v.p)+(TYPES[v.t].closeOrder?2:0)));
   if(p===enemyCamp) n+=14; else n-=dist(p,enemyCamp)*.25;
+  /* a side that can get away runs for the way out, and the other one stands in it */
+  const X=BATTLES[E.b].escape;
+  if(X){const d=Math.min(...X.cells.map(([x,y])=>dist(p,cellAt(x,y)))); if(u.c===X.c) n+=d?-d*GETAWAY:25; else if(!T.range&&!d) n+=BLOCK;}
   const ownCamp=campOf(BATTLES[E.b],u.c);
   if(p===ownCamp&&enemies.some(v=>dist(v.p,ownCamp)<=3)) n+=5;
   return n;

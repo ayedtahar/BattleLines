@@ -70,9 +70,11 @@ The ground decides a lot:
 - **Sight**: woods and hills hide troops. Dark cells are places nobody on your side can see.
 - **Ambush**: a unit that starts hidden hits harder, and the enemy cannot strike back.
 
+**Breaking out.** At Lake Trasimene, the Romans are caught in a trap. They can also win by fighting their way to the road, marked with gold arrows, as 6,000 of them really did. On Hard, more of them must get away.
+
 **What really happened.** When a battle is over, tap "Watch it on the map": the real battle is played on the board, scene by scene, with a short text on the map. The moves are a summary, and the texts say when historians are not sure.
 
-The computer follows the same rules: it only knows what its own units can see. The difficulty only changes the morale of its army: a third less on Easy, a third more on Hard. The "Rules" button explains the rest.
+The computer follows the same rules: it only knows what its own units can see. The difficulty changes the morale of its army: a third less on Easy, a third more on Hard. The "Rules" button explains the rest.
 
 ## For developers
 
