@@ -70,6 +70,8 @@ The ground decides a lot:
 - **Sight**: woods and hills hide troops. Dark cells are places nobody on your side can see.
 - **Ambush**: a unit that starts hidden hits harder, and the enemy cannot strike back.
 
+**What really happened.** When a battle is over, tap "Watch what really happened": the real battle is played on the board, scene by scene, with a short text. The moves are a summary, and the texts say when historians are not sure.
+
 The computer follows the same rules: it only knows what its own units can see. The difficulty only changes the morale of its army: a third less on Easy, a third more on Hard. The "Rules" button explains the rest.
 
 ## For developers

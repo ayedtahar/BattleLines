@@ -1,6 +1,6 @@
 /* node tests/rules.js: checks the rules one by one on small hand-made positions. */
 const fs=require('fs'),path=require('path'),assert=require('assert');
-const src=['rules','battles','ai'].map(f=>fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8')).join('\n');
+const src=['rules','battles','ai','history'].map(f=>fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8')).join('\n');
 new Function('assert',src+`
   /* an empty plain; "ground" changes some of its cells: {'column,row': letter} */
   let maps=0; const plain=Array(ROWS).fill('.'.repeat(COLS));
@@ -68,6 +68,11 @@ new Function('assert',src+`
     for(const E of [easy,normal,hard]){assert.equal(E.morale[1-c],BATTLES.zama.morale[1-c]);assert.deepEqual(E.morale,E.heart);}
     assert(easy.morale[c]<normal.morale[c]&&normal.morale[c]<hard.morale[c]);assert.deepEqual(easy.u,hard.u);}});
   test('each battle can be read from both sides',()=>{for(const k of REAL){const B=BATTLES[k];for(const t of [B.text,B.tip,B.other?.text,B.other?.tip]) assert(t?.length>40,k);}});
+  test('each battle is told again, with every unit on open ground and no river crossed by mistake',()=>{for(const k of REAL){const H=HISTORY[k];assert(H?.length>5,k);const E=newGame(k);for(const u of E.u) u.from=u.p;
+    for(const [n,s] of H.entries()){const at=k+' '+(n+1);assert(s[0].length>40&&s[0].length<=150,at);for(const later of [false,true]) for(const o of s.slice(1).filter(o=>LATER.includes(o[1])===later)){if(!['join','back'].includes(o[1])) assert(cast(E,o[0]).length,at+' '+o[0]);playScene(E,[s[0],o],later);}
+      assert.equal(new Set(E.u.map(u=>u.p)).size,E.u.length,at);assert(E.u.every(u=>u.p>=0&&!CLOSED.includes(ground(E,u.p))),at);}
+    assert(E.u.length&&new Set(E.u.map(u=>u.c)).size===1,k);}
+    for(let n=0;n<=7;n++) assert(stage('pharsalus',n).u.every(u=>col(u.p)>0));});
   test('each kind of shooter has its own range, and far shots are weaker',()=>{for(const [t,n] of [['longbow',5],['archer',4],['horsebow',4],['slinger',4],['mamluk',3],['lighthorse',3],['velite',2]]) for(let d=2;d<7;d++){const E=field([t,0,0,6],['legion',1,d,6]);assert.equal(targets(E,E.u[0]).length,d<=n?1:0,t+d);}
     const f=d=>{const E=field(['longbow',0,0,6],['legion',1,d,6]);return blow(E,...E.u).men;};assert(f(2)>f(3)&&f(3)>f(5));});
   test('horse archers shoot, then ride away; foot archers stay',()=>{for(const [t,ok] of [['horsebow',true],['lighthorse',true],['archer',false]]){const E=field([t,0,4,8],['legion',1,4,5]),u=E.u[0];attack(E,u,E.u[1]);assert.equal(targets(E,u).length,0);assert.equal(reachable(E,u).size>0,ok);if(ok){assert(move(E,u,cellAt(4,10)));assert.equal(reachable(E,u).size,0);}}});
