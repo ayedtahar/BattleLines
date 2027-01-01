@@ -120,8 +120,8 @@ const unitAt=(E,i)=>E.u.find(u=>u.p===i);
    Troops inside a wood are seen from the next cell only, or from two cells by someone standing higher. */
 const middle=i=>[col(i)+(row(i)%2)/2,row(i)*Math.sqrt(3)/2], SIGHT={};
 function sightMap(k){
-  if(SIGHT[k]) return SIGHT[k];
-  const map=BATTLES[k].map.join(''), lev=[...map].map(x=>LEVEL[x]||0), top=[...map].map((x,i)=>lev[i]+(WOODS.includes(x)?1:0)), T=new Uint8Array(CELLS*CELLS);
+  const map=BATTLES[k].map.join(''); if(SIGHT[map]) return SIGHT[map];
+  const lev=[...map].map(x=>LEVEL[x]||0), top=[...map].map((x,i)=>lev[i]+(WOODS.includes(x)?1:0)), T=new Uint8Array(CELLS*CELLS);
   const nearest=(x,y)=>{let b=0,d=9;const r=Math.round(y/(Math.sqrt(3)/2));for(let q=Math.max(0,r-1);q<=Math.min(ROWS-1,r+1);q++) for(let c=0;c<COLS;c++){const i=q*COLS+c,[a,e]=middle(i),z=(a-x)**2+(e-y)**2;if(z<d){d=z;b=i;}}return b;};
   for(let p=0;p<CELLS;p++) for(let q=0;q<CELLS;q++){
     const n=dist(p,q); if(n<2){T[p*CELLS+q]=1;continue;}
@@ -130,7 +130,7 @@ function sightMap(k){
     /* two lines, a hair to each side: one clear line is enough */
     T[p*CELLS+q]=[-.02,.02].some(z=>{for(let i=1;i<n;i++){const x=a+(c-a)*i/n-(d-b)*z, y=b+(d-b)*i/n+(c-a)*z;if(top[nearest(x,y)]>high) return false;}return true;})?1:0;
   }
-  return SIGHT[k]=T;
+  return SIGHT[map]=T;
 }
 const weather=E=>{const w=BATTLES[E.b].fog;return w&&E.turn<=w.until?w.sight:99;};
 const sees=(E,p,q)=>sightMap(E.b)[p*CELLS+q]===1&&dist(p,q)<=weather(E)+level(E,p);
