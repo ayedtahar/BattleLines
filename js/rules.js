@@ -69,9 +69,14 @@ const LETTERS={L:'legion',P:'punic',W:'warrior',V:'velite',A:'archer',s:'slinger
   S:'spearman',F:'foot',R:'rider',H:'horsebow',K:'knight',B:'longbow',X:'wall',O:'hoplite',I:'phalanx',Q:'persian',
   J:'militia',M:'manatarms',U:'crossbow',N:'lighthorse',Y:'companion',Z:'cataphract',D:'mamluk',T:'chariot'};
 const campOf=(B,c)=>B.camps?.[c]??(c?4:CELLS-5);
-const ordersFor=E=>{const s=BATTLES[E.b].slow;return s&&s.c===E.side&&E.turn<=s.until?s.orders:ORDERS;};
+const ordersFor=E=>{const s=BATTLES[E.b].slow;return Math.max(1,(s&&s.c===E.side&&E.turn<=s.until?s.orders:ORDERS)+(E.extra?.[E.side]||0));};
+/* how well the computer commands: orders more or less each turn, and the morale of its army. Two players, and the tests, play level 1 */
+const LEVELS=[{name:'Easy',orders:-1,morale:.9},{name:'Normal',orders:0,morale:1},{name:'Hard',orders:1,morale:1.1}];
+function setLevel(E,n,c){
+  const L=LEVELS[n]; E.extra=[0,0]; E.extra[c]=L.orders; E.heart[c]=E.morale[c]=Math.round(BATTLES[E.b].morale[c]*L.morale); E.orders=ordersFor(E); return E;
+}
 function newGame(k){
-  const B=BATTLES[k], E={b:k,turn:1,side:0,orders:ORDERS,u:[],morale:[...B.morale],losses:[0,0],over:null,n:0,size:[armySize(k,0),armySize(k,1)]};
+  const B=BATTLES[k], E={b:k,turn:1,side:0,orders:ORDERS,u:[],morale:[...B.morale],heart:[...B.morale],losses:[0,0],over:null,n:0,size:[armySize(k,0),armySize(k,1)]};
   [B.them,B.us].forEach((l,s)=>l.forEach((line,r)=>[...line].forEach((x,c)=>{
     if(LETTERS[x]) place(E,LETTERS[x],s?0:1,cellAt(c,s?ROWS-l.length-(B.usRow||0)+r:r+(B.themRow||0)));
   })));
@@ -371,7 +376,7 @@ function endTurn(E){
   if(E.over) return ev;
   E.side=1-c; if(!E.side) E.turn++;
   if(E.turn>NIGHTFALL){
-    const r=E.morale.map((m,i)=>m/B.morale[i]);
+    const r=E.morale.map((m,i)=>m/E.heart[i]);
     E.turn=NIGHTFALL;E.over={g:r[0]===r[1]?-1:r[0]>r[1]?0:1,cause:'night'};return ev;
   }
   E.orders=ordersFor(E); for(const u of E.u) if(u.c===E.side) {u.m=u.a=u.o=u.h=0;u.s=Math.max(0,u.s-1);}

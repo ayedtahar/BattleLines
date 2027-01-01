@@ -8,7 +8,8 @@ function cellValue(E,u,p){
   let n=((LEVEL[s]||0)*(hold?6:2)+(s==='m'?-2:WOODS.includes(s)?(T.mounted||T.closeOrder?-2:1):STAKES.includes(s)&&!T.mounted?2:0)-(T.weapon==='pike'&&s!=='.'?3:0));
   if(u.t==='general'){ /* everything is lost with him: he stays behind his men, away from whoever could reach him */
     const danger=enemies.filter(v=>dist(p,v.p)<=Math.max(TYPES[v.t].mv+1,reach(E,v.t,v.p,p))).length;
-    return n-Math.abs(nearest-4)*2-near*14-Math.max(0,danger-linked)*3+Math.min(4,linked)*3;
+    const shooters=enemies.filter(v=>TYPES[v.t].range&&reach(E,v.t,v.p,p)>=dist(p,v.p)).length;
+    return n-shooters*5-Math.abs(nearest-4)*2-near*14-Math.max(0,danger-linked)*3+Math.min(4,linked)*3;
   }
   const weak=u.men<u.max.men*.45||u.morale<30;
   if(T.range) n-=Math.abs(nearest-T.range-(u.a===2?1:0))*2+near*5;

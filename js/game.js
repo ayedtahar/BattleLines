@@ -1,7 +1,10 @@
 /* Interface, turn flow, saved game. */
 const $=i=>document.getElementById(i), SAVE_KEY='battlelines-4';
-let E, selected=null, target=null, undoStack=[], logLines=[], lastFight=null, menu=true, twoPlayers=false, busy=false, gameId=0, cursor=CELLS-5, choice='marathon', handover=false;
-const unitById=id=>E.u.find(u=>u.id===id), humanTurn=()=>!busy&&!handover&&!E.over&&!menu&&(twoPlayers||E.side===0);
+let E, selected=null, target=null, undoStack=[], logLines=[], lastFight=null, menu=true, twoPlayers=false, busy=false, gameId=0, cursor=CELLS-5, choice='marathon', handover=false, me=0, skill=1;
+const unitById=id=>E.u.find(u=>u.id===id), humanTurn=()=>!busy&&!handover&&!E.over&&!menu&&(twoPlayers||E.side===me);
+/* the side whose eyes the board shows, and the side on the left in every list */
+const eyes=()=>twoPlayers?menu?0:E.side:me, mine=()=>twoPlayers?0:me, both=()=>[mine(),1-mine()];
+const fresh=k=>{const E=newGame(k);return twoPlayers?E:setLevel(E,skill,1-me);};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const count=n=>n.toLocaleString('en-US'), percent=n=>(n>0?'+':'−')+Math.abs(n)+'%';
 const menOf=t=>({elephant:'Elephants',chariot:'Chariots'})[t]||'Men';
@@ -9,16 +12,17 @@ const unitName=(t,c)=>t==='general'?BATTLES[E.b].leaders[c]:BATTLES[E.b].names?.
 const groundName=i=>BATTLES[E.b].labels?.[ground(E,i)]||TERRAINS[ground(E,i)];
 const breath=u=>['fresh','a little tired','tired','exhausted'][fatigue(u)];
 /* whose eyes the board shows: the player's, or in a two-player game the side to play. While the screen changes hands, only what both can see. */
-const shows=v=>E.over||(handover?visible(E,v,0)&&visible(E,v,1):visible(E,v,twoPlayers&&!menu?E.side:0));
-const lit=i=>E.over||E.u.some(u=>u.c===(twoPlayers&&!menu?E.side:0)&&sees(E,u.p,i));
+const shows=v=>E.over||(handover?visible(E,v,0)&&visible(E,v,1):visible(E,v,eyes()));
+const lit=i=>E.over||E.u.some(u=>u.c===eyes()&&sees(E,u.p,i));
 /* if an enemy came into view, the last move cannot be taken back */
 function afterMove(before){if(E.u.some(v=>v.c!==E.side&&visible(E,v,E.side)&&!before.has(v.id))) undoStack=[];}
 const inView=()=>new Set(E.u.filter(v=>visible(E,v,E.side)).map(v=>v.id));
-const snapshot=()=>({E,logLines,menu,twoPlayers,choice,handover});
+const snapshot=()=>({E,logLines,menu,twoPlayers,choice,handover,me,skill});
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot()));}catch{}}
 
 /* ---- board ---- */
 function build(){
+  turned=!twoPlayers&&me===1;
   const B=BATTLES[E.b], [x,y,w,h]=VB, r=document.documentElement;
   r.querySelector('#colors').textContent=B.colors.map(([e,o,k],c)=>`.c${c}{--e:${e};--o:${o};--k:${k}}`).join('');
   $('board').setAttribute('viewBox',VB.join(' '));
@@ -32,7 +36,7 @@ function build(){
 /* the outline of a group of cells */
 function rangeLine(cells){
   const inside=new Set(cells), side=(i,k)=>ADJACENT[i][k]; let d='';
-  for(const i of cells){const [x,y]=xy(i), P=n=>{const a=(n*60-30)*Math.PI/180;return `${(x+R*Math.cos(a)).toFixed(1)} ${(y+R*Math.sin(a)).toFixed(1)}`;};
+  for(const i of cells){const [x,y]=xy(i), P=n=>{const a=(n*60-30+(turned?180:0))*Math.PI/180;return `${(x+R*Math.cos(a)).toFixed(1)} ${(y+R*Math.sin(a)).toFixed(1)}`;};
     [[1,0],[5,1],[4,2],[0,3],[2,4],[3,5]].forEach(([k,n])=>{if(!inside.has(side(i,k))) d+=`M${P(n)}L${P(n+1)}`;});}
   return `<path d="${d}"/>`;
 }
@@ -49,8 +53,8 @@ function render(){
   $('shade').innerHTML=handover?'':[...Array(CELLS).keys()].filter(i=>!lit(i)).map(i=>`<polygon points="${hexa(i,1.01)}"/>`).join('');
   /* pieces: nodes are kept so that moves slide */
   const G=$('units'), seen=new Set(), shot=u&&canPlay&&u.c===E.side?targets(E,u).map(v=>v.id):[];
-  for(const v of E.u.filter(shows).sort((a,b)=>a.p-b.p)){
-    const mineToHide=!handover&&!E.over&&v.c===(twoPlayers&&!menu?E.side:0)&&!visible(E,v,1-v.c), look=[v.men,v.morale,v.c,v.face,breath(v),v.xp,mineToHide].join();
+  for(const v of E.u.filter(shows).sort((a,b)=>spot(a.p)-spot(b.p))){
+    const mineToHide=!handover&&!E.over&&v.c===eyes()&&!visible(E,v,1-v.c), look=[v.men,v.morale,v.c,v.face,breath(v),v.xp,mineToHide].join();
     let g=$('u'+v.id); const [x,y]=xy(v.p), isNew=!g;
     if(isNew){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='u'+v.id;g.dataset.look='';G.append(g);}
     seen.add(g.id);
@@ -61,18 +65,18 @@ function render(){
   }
   [...G.children].forEach(g=>{if(!seen.has(g.id)) g.remove();});
   document.body.className=menu?'':E.over?'over':'playing';
-  $('unit').innerHTML=menu?'':unitStrip(u); $('turn').innerHTML=menu?'':turnInfo();
+  $('armies').innerHTML=menu?'':armies(); $('turn').innerHTML=menu?'':turnInfo();
   $('panel').innerHTML=menu?menuView():E.over?endView():turnView(u);
   $('start').hidden=!menu&&!handover; $('start').textContent=handover?`▶ ${B.leaders[E.side]} is ready`:`▶ Play ${BATTLES[choice].name}`;
   save();
 }
 
-/* ---- the two armies, under the board ----
+/* ---- the two armies, above the board ----
    Full squares are men. Pale squares are what weapons, armour, courage and experience add to them. Dark squares are lost. Both armies use the same scale. */
 const STEPS=[250,500,1000,2000,2500,5000,10000,20000], SQUARES=28;
 const step=()=>STEPS.find(n=>Math.max(...E.full)/n<=SQUARES);
 function strength(c){
-  const f=armyForce(E,c), n=step(), morale=BATTLES[E.b].morale[c], part=x=>Math.round(100*Math.max(0,Math.min(1,x)));
+  const f=armyForce(E,c), n=step(), morale=E.heart[c], part=x=>Math.round(100*Math.max(0,Math.min(1,x)));
   const squares=[...Array(Math.ceil(Math.max(E.full[c],f.worth)/n)).keys()].map(k=>`<i style="--men:${part(f.men/n-k)}%;--worth:${part(f.worth/n-k)}%"></i>`).join('');
   const about=x=>count(Math.round(x/100)*100);
   return `<span class="squares" role="img" aria-label="${about(f.men)} men, worth ${about(f.worth)} ordinary foot soldiers">${squares}</span><small>${about(f.men)} men · <span class="${E.morale[c]<=morale*.34?'low':''}">morale ${E.morale[c]}/${morale}</span></small>`;
@@ -82,19 +86,21 @@ function strength(c){
 function menuView(){
   const B=BATTLES[choice];
   const eras=[...new Set(Object.values(BATTLES).map(b=>b.era))];
+  const pick=(a,name,now,list)=>`<div class="pick" role="group" aria-label="${name}"><span>${name}</span>${list.map((t,v)=>`<button data-a="${a}" data-v="${v}" class="${v===now?'gold':''}" aria-pressed="${v===now}">${t}</button>`).join('')}</div>`;
+  const brief=mine()?B.other:B, odds={Easy:0,Medium:1,Hard:2}[B.level], n=ORDERS+LEVELS[skill].orders;
   return `<h2>${B.name}, ${B.date}</h2>
-  <div class="brief"><p><b>${B.leaders[0]} against ${B.leaders[1]}.</b> ${B.level}.</p><p>${B.text}</p><p>${B.tip}</p><ul>${[0,1].map(c=>`<li><span>${B.peoples[c]}</span><b>${B.forces[c]} men</b></li>`).join('')}</ul>${armies()}<p class="small">Each square stands for ${count(step())} men. Full squares: the men. Pale squares: what their weapons, armour, courage and experience add. Army sizes are estimates, still debated by historians.</p></div>
-  <div class="row"><button data-a="twoPlayers" data-v="0" class="${twoPlayers?'':'gold'}" aria-pressed="${!twoPlayers}">Against the computer</button><button data-a="twoPlayers" data-v="1" class="${twoPlayers?'gold':''}" aria-pressed="${twoPlayers}">Two players</button></div>
+  ${pick('twoPlayers','Against',+twoPlayers,['The computer','A friend'])}
+  ${twoPlayers?'':pick('side','Your side',me,B.peoples)+pick('skill','Difficulty',skill,LEVELS.map(l=>l.name))+`<p class="small">${['The computer has','Like you, the computer has','The computer has'][skill]} ${n} orders per turn${['. You have '+ORDERS+', and its army loses heart sooner','','. You have '+ORDERS+', and its army holds on longer'][skill]}. On this field, ${['the odds are in your favour','the sides are about even','the odds are against you'][me?2-odds:odds]}.</p>`}
+  <div class="brief"><p><b>${twoPlayers?`${B.leaders[0]} against ${B.leaders[1]}`:`You are ${B.leaders[me]}, against ${B.leaders[1-me]}`}.</b></p><p>${brief.text}</p><p>${brief.tip}</p><ul>${both().map(c=>`<li><span>${B.peoples[c]}</span><b>${B.forces[c]} men</b></li>`).join('')}</ul>${armies()}<p class="small">Each square stands for ${count(step())} men. Full squares: the men. Pale squares: what their weapons, armour, courage and experience add. Army sizes are estimates, still debated by historians.</p></div>
   <h2>Choose a battle</h2>${eras.map(era=>`<h3>${era}</h3><div class="battles">${Object.entries(BATTLES).filter(([,b])=>b.era===era).map(([k,b])=>`<button class="battle" data-a="battle" data-v="${k}" aria-pressed="${k===choice}"><b>${b.name}</b><span>${b.date}</span></button>`).join('')}</div>`).join('')}`;
 }
 /* the turn and the orders left: in the header on a phone, in the panel on a wide screen */
-const turnInfo=()=>`<h2>Turn ${E.turn}<small> / ${NIGHTFALL}</small></h2><div class="orders" role="img" aria-label="${E.orders} orders left">${[...Array(ORDERS).keys()].map(k=>`<i class="${k<E.orders?'':'empty'}"></i>`).join('')}</div>`;
-const armies=()=>`<div class="armies">${[0,1].map(c=>`<div class="side c${c}${!menu&&!E.over&&E.side===c?' playing':''}"><b>${BATTLES[E.b].peoples[c]}</b>${strength(c)}</div>`).join('')}</div>`;
+const turnInfo=()=>`<h2>Turn ${E.turn}<small> / ${NIGHTFALL}</small></h2><div class="orders" role="img" aria-label="${E.orders} orders left">${[...Array(Math.max(ordersFor(E),E.orders)).keys()].map(k=>`<i class="${k<E.orders?'':'empty'}"></i>`).join('')}</div>`;
+const armies=()=>`<div class="armies">${both().map(c=>`<div class="side c${c}${!menu&&!E.over&&E.side===c?' playing':''}"><b>${BATTLES[E.b].peoples[c]}</b>${strength(c)}</div>`).join('')}</div>`;
 const stripes=u=>u.xp?`<svg class="stripes" viewBox="-8 ${-3-u.xp*7} 16 ${u.xp*7+12}" role="img" aria-label="${u.xp} chevron${u.xp>1?'s':''}">${chevrons(u.xp)}</svg>`:'';
-/* ---- the strip above the board: the chosen unit and its numbers, or the attack about to be made. Its height never changes, so the board never jumps ---- */
+/* ---- the strip under the buttons: the chosen unit and its numbers, or the attack about to be made. Its height never changes, so the board never jumps ---- */
 function unitStrip(u){
   const B=BATTLES[E.b], canPlay=humanTurn(), v=unitById(target), plan=u&&v&&canPlay&&forecast(E,u,v);
-  if(E.over) return `<div class="hint"><b>The battle is over</b><p>${logLines[0]||''}</p></div>`;
   if(handover) return `<div class="hint"><b>${B.leaders[E.side]} is next</b><p>Pass the screen. Only what both armies can see is shown.</p></div>`;
   if(plan){
     const col=(a,b)=>`<div><b>${unitName(a.t,a.c)}</b>${['men','morale'].map(k=>`<span>${label(k,a.t)} ${count(a[k])} → <b class="${b[k]<a[k]?'down':''}">${count(b[k])}</b></span>`).join('')}</div>`;
@@ -111,17 +117,17 @@ function unitStrip(u){
 function buttons(u,v){
   const canPlay=humanTurn(), mine=u&&u.c===E.side&&canPlay; let middle='';
   if(mine&&!v){
-    const g=TYPES[u.t].line?[0,1].map(d=>linePlan(E,u,d).length):[0,0], arrow=u.c?['↙','↘']:['↖','↗'];
-    const line=d=>`<button data-a="line" data-v="${d}" aria-label="Advance the line to the ${d?'right':'left'}, ${g[d]} units" ${g[d]<2?'disabled':''}>${d?'Line '+arrow[1]:arrow[0]+' Line'}</button>`;
+    const g=TYPES[u.t].line?[0,1].map(d=>linePlan(E,u,d).length):[0,0], arrow=turned?['↗','↖']:u.c?['↙','↘']:['↖','↗'], left=turned?1:0;
+    const line=d=>`<button data-a="line" data-v="${d}" aria-label="Advance the line to the ${d===left?'left':'right'}, ${g[d]} units" ${g[d]<2?'disabled':''}>${d===left?arrow[d]+' Line':'Line '+arrow[d]}</button>`;
     const some=g[0]>1||g[1]>1;
-    middle=(some?line(0):'')+(canReform(E,u)?`<button data-a="reform" aria-label="Reform the ranks: 25 more morale, 30 more stamina, once only">Reform</button>`:'')+(some?line(1):'');
+    middle=(some?line(left):'')+(canReform(E,u)?`<button data-a="reform" aria-label="Reform the ranks: 25 more morale, 30 more stamina, once only">Reform</button>`:'')+(some?line(1-left):'');
   }
   middle=middle||`<button data-a="attack" class="${v&&canPlay?'gold':''}" ${u&&v&&canPlay?'':'disabled'}>Attack</button>`;
   return `<div class="actions"><button data-a="undo" ${canPlay&&undoStack.length?'':'disabled'}>Undo</button><div>${middle}</div><button data-a="end" class="${canPlay&&!E.orders?'gold':''}" ${canPlay?'':'disabled'}>End turn</button></div>`;
 }
 function turnView(u){
   const canPlay=humanTurn(), v=unitById(target), T=u&&TYPES[u.t], mine=u&&u.c===E.side&&canPlay;
-  let h=`${buttons(u,v)}<div class="turn">${turnInfo()}</div>${armies()}`;
+  let h=`${buttons(u,v)}<div id="unit">${unitStrip(u)}</div><div class="turn">${turnInfo()}</div>`;
   if(handover) return h;
   const unseen=canPlay&&!u?E.u.filter(v=>v.c!==E.side&&!visible(E,v,E.side)).length:0;
   if(unseen) h+=`<p>${unseen} enemy unit${unseen>1?'s are':' is'} out of sight. Dark cells are the places nobody on your side can see.</p>`;
@@ -153,13 +159,13 @@ const verdict=x=>[x.side==='rear'?'You strike from behind.':x.side==='side'?'You
 const fightView=e=>`<div class="combat"><h3>${unitName(e.nu,e.cu)} against ${unitName(e.nv,1-e.cu)}</h3><p>${describe(e)}</p>${e.mods.length?`<ul>${e.mods.map(([t,n])=>`<li><span>${t}</span><span>${percent(n)}</span></li>`).join('')}</ul>`:''}</div>`;
 function endView(){
   const B=BATTLES[E.b], g=E.over.g, q=E.over.cause==='night';
-  const title=g<0?'Nobody wins':twoPlayers?`${B.leaders[g]} wins`:g?'Defeat':'Victory';
+  const title=g<0?'Nobody wins':twoPlayers?`${B.leaders[g]} wins`:g===me?'Victory':'Defeat';
   const next=Object.keys(BATTLES)[Object.keys(BATTLES).indexOf(E.b)+1];
   return `<h2 style="font-size:36px">${title}</h2><p>${q?'Night parts the armies.':E.over.cause==='general'?`${B.leaders[1-g]} ${E.over.fled?'flees':'falls'} on turn ${E.turn}. Without a commander, the army gives up.`:`${B.peoples[1-g]}: morale breaks on turn ${E.turn} and the army runs.`}</p>
-  ${armies()}<div class="combat"><ul>${[0,1].map(c=>`<li><span>${B.peoples[c]}, losses</span><b>${count(E.losses[c])}</b></li><li><span>${B.peoples[c]}, units standing</span><b>${E.u.filter(u=>u.c===c).length}</b></li>`).join('')}</ul></div>
+  <div class="combat"><ul>${both().map(c=>`<li><span>${B.peoples[c]}, losses</span><b>${count(E.losses[c])}</b></li><li><span>${B.peoples[c]}, units standing</span><b>${E.u.filter(u=>u.c===c).length}</b></li>`).join('')}</ul></div>
   <div class="brief"><h3>What really happened</h3><p>${B.past}</p></div>
-  ${!g&&!twoPlayers&&next?`<button class="gold" data-a="nextBattle" data-v="${next}">Next battle: ${BATTLES[next].name}</button>`:''}
-  <button data-a="begin" class="${!g&&!twoPlayers&&next?'':'gold'}">Play again: ${B.name}</button><button data-a="menu">Choose another battle</button>`;
+  ${g===me&&!twoPlayers&&next?`<button class="gold" data-a="nextBattle" data-v="${next}">Next battle: ${BATTLES[next].name}</button>`:''}
+  <button data-a="begin" class="${g===me&&!twoPlayers&&next?'':'gold'}">Play again: ${B.name}</button><button data-a="menu">Choose another battle</button>`;
 }
 function describe(e){
   const p=(n,m)=>`${count(n)} lost, morale −${m}`, you=unitName(e.nu,e.cu), they=unitName(e.nv,1-e.cu);
@@ -188,8 +194,9 @@ function showFight(e){
   render();
   for(const id of [e.u,e.v]){const c=$('u'+id)?.firstElementChild;if(c){c.classList.add('shake');setTimeout(()=>c.classList.remove('shake'),340);}}
 }
-function begin(k){gameId++;busy=handover=false;choice=k;E=newGame(k);selected=target=lastFight=null;undoStack=[];logLines=[];menu=false;build();render();
-  announce(`${BATTLES[k].name}, ${BATTLES[k].date}`,1500);if(innerWidth<=900) scrollTo(0,0);}
+function begin(k){gameId++;busy=handover=false;choice=k;E=fresh(k);selected=target=lastFight=null;undoStack=[];logLines=[];menu=false;build();render();
+  announce(`${BATTLES[k].name}, ${BATTLES[k].date}`,1500);if(innerWidth<=900) scrollTo(0,0);
+  next(1300);}
 function tapCell(i){
   cursor=i; if(menu||E.over) return;
   const v=unitAt(E,i), u=unitById(selected);
@@ -216,30 +223,32 @@ function switchSide(){
   if(ev.reinforcements){log(ev.reinforcements);announce(ev.reinforcements,2300);}
   render(); if(E.over) finish();
 }
-async function next(){
+/* the computer plays, if it is its turn. At the start of a battle it waits until the title is gone */
+async function next(delay=550){
   if(E.over||menu) return;
   if(twoPlayers) return;
-  if(E.side!==1) return;
-  const n=gameId; busy=true; render(); await wait(550);
+  if(E.side===me) return;
+  const n=gameId; busy=true; render(); await wait(delay);
   while(n===gameId&&!E.over){
-    const before=new Set(E.u.filter(v=>visible(E,v,0)).map(v=>v.id)), e=playMove(E); if(!e) break;
-    const noticed=e.combat||(e.k==='line'?E.u.some(v=>v.c===1&&visible(E,v,0)):before.has(e.u)||visible(E,unitById(e.u),0));
+    const before=new Set(E.u.filter(v=>visible(E,v,me)).map(v=>v.id)), e=playMove(E); if(!e) break;
+    const noticed=e.combat||(e.k==='line'?E.u.some(v=>v.c!==me&&visible(E,v,me)):before.has(e.u)||visible(E,unitById(e.u),me));
     if(e.combat){if(e.combat.surprise&&e.combat.v!==undefined) announce('Ambush!',900);showFight(e.combat);await wait(1250);}
     else if(!noticed){await wait(120);} /* the player must not learn of moves made out of sight */
-    else{if(e.k==='line') log(`${BATTLES[E.b].leaders[1]} moves the whole line forward.`);if(e.k==='advance') moveSound(unitById(e.u)); else if(e.k==='line') play('line');render();await wait(520);}
+    else{if(e.k==='line') log(`${BATTLES[E.b].leaders[1-me]} moves the whole line forward.`);if(e.k==='advance') moveSound(unitById(e.u)); else if(e.k==='line') play('line');render();await wait(520);}
   }
   if(n!==gameId) return;
   busy=false; if(E.over){render();return finish();}
   switchSide();
 }
 const ACTIONS={
-  battle:k=>{choice=k;E=newGame(k);build();render();$('panel').scrollTop=0;if(innerWidth<=900) scrollTo({top:0,behavior:'smooth'});}, twoPlayers:v=>{twoPlayers=v==='1';render();},
+  battle:k=>{choice=k;E=fresh(k);build();render();$('panel').scrollTop=0;if(innerWidth<=900) scrollTo({top:0,behavior:'smooth'});}, twoPlayers:v=>{twoPlayers=v==='1';E=fresh(choice);build();render();},
+  side:v=>{me=+v;E=fresh(choice);build();render();}, skill:v=>{skill=+v;E=fresh(choice);render();},
   begin:()=>begin(menu?choice:E.b), nextBattle:begin, menu:openMenu, attack:strike, end:passTurn,
   undo:()=>{if(!humanTurn()||!undoStack.length) return;E=JSON.parse(undoStack.pop());selected=target=null;render();},
   line:d=>{const u=unitById(selected);if(!humanTurn()||!u) return;const av=JSON.stringify(E);const b=inView();if(advanceLine(E,u,+d)){undoStack.push(av);afterMove(b);play('line');lastFight=null;}render();},
   reform:()=>{const u=unitById(selected);if(!humanTurn()||!u) return;remember();reform(E,u);selected=null;render();},
 };
-function openMenu(){gameId++;busy=handover=false;menu=true;selected=target=lastFight=null;undoStack=[];choice=E.b;E=newGame(choice);logLines=[];build();render();}
+function openMenu(){gameId++;busy=handover=false;menu=true;selected=target=lastFight=null;undoStack=[];choice=E.b;E=fresh(choice);logLines=[];build();render();}
 
 /* ---- events ---- */
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){const {a,v}=b.dataset;ACTIONS[a](v);$('panel').querySelector(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`)?.focus({preventScroll:true});}});
@@ -249,15 +258,15 @@ $('board').addEventListener('click',e=>{
 });
 $('board').addEventListener('keydown',e=>{
   const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-  if(D){const j=cellAt(col(cursor)+D[0],row(cursor)+D[1]);if(j>=0) cursor=j;$('cursor').setAttribute('points',hexa(cursor,.95));}
+  if(D){const j=cellAt(col(spot(cursor))+D[0],row(spot(cursor))+D[1]);if(j>=0) cursor=spot(j);$('cursor').setAttribute('points',hexa(cursor,.95));}
   else if(e.key==='Enter'||e.key===' ') tapCell(cursor); else return; e.preventDefault();
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&selected!==null&&!$('rules').open){selected=target=null;render();}});
 const showSound=()=>{$('sound').setAttribute('aria-pressed',soundOn);}; showSound();
 $('sound').onclick=()=>{setSound(!soundOn);showSound();};
 $('start').onclick=()=>{if(!handover) return begin(choice);handover=false;render();announce(`${BATTLES[E.b].leaders[E.side]} to play`,900);}; $('menu-open').onclick=openMenu; $('rules-open').onclick=()=>$('rules').showModal(); $('rules-close').onclick=()=>$('rules').close();
-$('rules-body').innerHTML=`<h3>The squares under the map</h3><p><b>Full squares</b> are the men still fighting. <b>Pale squares</b> are what their weapons, armour, courage and experience add. <b>Dark squares</b> are what has been lost. Both armies use the same scale, so you can compare them at a glance.</p><h3>How to win</h3><p>Break the enemy’s morale before yours breaks. Each unit that runs away costs one point. <b>If a general falls or flees, his army gives up at once and the battle is over.</b> Ending your turn on the enemy camp costs them one as well. On turn ${NIGHTFALL} night falls, and the army that kept more of its morale wins.</p>
-<h3>Giving orders</h3><ul><li>You have ${ORDERS} orders per turn. One order lets a unit move, then attack.</li><li>The “Line” buttons, next to Undo, move all the line infantry standing side by side, for two orders. Any of them can then attack for one more order.</li><li>A unit stops when it meets an enemy, when it climbs, and when it enters a wood or mud. Units can pass through friends. Nobody crosses a river, a lake, a ravine or a high mountain. The only way over a river is a bridge.</li></ul>
+$('rules-body').innerHTML=`<h3>The squares above the map</h3><p><b>Full squares</b> are the men still fighting. <b>Pale squares</b> are what their weapons, armour, courage and experience add. <b>Dark squares</b> are what has been lost. Both armies use the same scale, so you can compare them at a glance.</p><h3>How to win</h3><p>Break the enemy’s morale before yours breaks. Each unit that runs away costs one point. <b>If a general falls or flees, his army gives up at once and the battle is over.</b> Ending your turn on the enemy camp costs them one as well. On turn ${NIGHTFALL} night falls, and the army that kept more of its morale wins.</p>
+<h3>Giving orders</h3><ul><li>You have ${ORDERS} orders per turn. The computer has ${ORDERS-1} on Easy, ${ORDERS} on Normal and ${ORDERS+1} on Hard. One order lets a unit move, then attack.</li><li>The “Line” buttons, next to Undo, move all the line infantry standing side by side, for two orders. Any of them can then attack for one more order.</li><li>A unit stops when it meets an enemy, when it climbs, and when it enters a wood or mud. Units can pass through friends. Nobody crosses a river, a lake, a ravine or a high mountain. The only way over a river is a bridge.</li></ul>
 <h3>The numbers of a unit</h3><ul><li>There is no luck in this game. The same attack always gives the same result, and you see it before you attack.</li><li><b>Men</b>: fewer men, weaker attack. The cream bar on each block. Each army is as large as historians think it was, so a unit does not stand for the same number of men on both sides. The larger army has <b>deeper ranks</b>: its attacks are stronger, up to ${DEEPER}%.</li><li><b>Morale</b>: courage. The green bar on each block, red when it is nearly gone.</li><li><b>Armour</b> stops part of every blow. <b>Weapons</b> give the force of the attack. Both wear out as they are used.</li><li><b>Stamina</b>: spent by running, climbing and fighting.</li><li><b>Charge</b>: extra force for a unit that attacks after a run on open ground.</li><li>A unit <b>runs away</b> when its morale reaches 0, or when fewer than a quarter of its men are left. Its neighbours lose morale when they see it.</li></ul>
 <h3>Fighting</h3><ul><li>Each weapon is good against some enemies and bad against others. Spears stop horses from the front. Swords get past spears. Axes break heavy armour. Javelins bring down elephants.</li><li><b>Front, side and back</b>: the small round compass on each block shows where it looks. From the side: +25%. From behind: +60%, and it cannot strike back. “From behind” means that you got past the line, into the ground the unit is defending.</li><li><b>Horsemen against spears and pikes</b>: from the front there is no charge, and the horses are hit first. From the side, some of the spears turn in time, unless another of your units already holds the enemy, or it is an ambush. So pin them first, then send the horsemen round.</li><li>A unit looks where it walks or strikes. At the end of its turn it turns towards the nearest enemy, but infantry in a line keeps the line until an enemy touches it.</li><li>A unit that loses ${SHOCK} morale in one attack falls back. With nowhere to go, it loses 15 more.</li><li>Otherwise it strikes back, with 30% less force. Nobody strikes back at shooters.</li></ul>
 <h3>Shooting</h3><ul><li>Each kind of shooter has its own range: longbows 5 cells, bows, crossbows, slings and steppe horse archers 4, mamluks, Persian archers and light horse with javelins 3, javelins thrown on foot 2. The dashed red line shows it when you tap a unit.</li><li>Beyond 2 cells, each cell takes 10% off the force. Every volley uses up arrows, and so weapons.</li><li>Horse archers, light horse, slingers and skirmishers can <b>shoot, then move away</b> with the same order. Crossbowmen cannot shoot in a turn when they move.</li></ul>
@@ -271,7 +280,7 @@ $('rules-body').innerHTML=`<h3>The squares under the map</h3><p><b>Full squares<
 /* ---- resume a saved game ---- */
 function start(){
   let d; try{d=JSON.parse(localStorage.getItem(SAVE_KEY));}catch{}
-  if(d?.E&&BATTLES[d.E.b]&&!d.E.u.some(u=>CLOSED.includes(ground(d.E,u.p)))) {({E,logLines,menu,twoPlayers,choice,handover}=d);for(const u of E.u) u.xp??=0;} else E=newGame(choice);
+  if(d?.E&&BATTLES[d.E.b]&&!d.E.u.some(u=>CLOSED.includes(ground(d.E,u.p)))) {({E,logLines,menu,twoPlayers,choice,handover,me=0,skill=1}=d);for(const u of E.u) u.xp??=0;E.heart??=[...BATTLES[E.b].morale];} else E=fresh(choice);
   build(); render(); next();
 }
 start();

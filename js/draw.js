@@ -1,8 +1,11 @@
 /* The board and its pieces, drawn in SVG. A piece is a painted wooden block carrying its men. */
 const R=50, W=R*Math.sqrt(3), VB=[-24,-46,W*(COLS+.5)+48,R*1.5*(ROWS-1)+2*R+76];
-const xy=i=>[W*(col(i)+.5+(row(i)%2)/2),R*1.5*row(i)+R];
+/* the board can be turned round, so that the player's army is always at the bottom. spot: where a cell of the map stands on the screen, and the reverse */
+let turned=false;
+const spot=i=>turned?CELLS-1-i:i;
+const cellPlace=i=>[W*(col(i)+.5+(row(i)%2)/2),R*1.5*row(i)+R], xy=i=>cellPlace(spot(i));
 const HEXA=[...Array(6).keys()].map(k=>{const a=Math.PI/3*k+Math.PI/6;return [Math.cos(a),Math.sin(a)];});
-const hexa=(i,k=1)=>{const [x,y]=xy(i);return HEXA.map(([a,b])=>`${(x+a*R*k).toFixed(1)},${(y+b*R*k).toFixed(1)}`).join(' ');};
+const hexagon=([x,y],k=1)=>HEXA.map(([a,b])=>`${(x+a*R*k).toFixed(1)},${(y+b*R*k).toFixed(1)}`).join(' '), hexa=(i,k)=>hexagon(xy(i),k);
 const seeded=s=>()=>{s=(s*16807)%2147483647;return s/2147483647;};
 
 /* Men: feet at 0,0; --e shield, --o shield shadow, --k accent */
@@ -59,7 +62,7 @@ function piece(u){
   ${tired>1?`<path d="M33 14q6 8 0 11-6-3 0-11z" fill="${tired>2?'#ff5a36':'#ffc04d'}" stroke="#0d0805" stroke-width="1.500"/>`+(tired>2?'<path d="M26 14q6 8 0 11-6-3 0-11z" fill="#ff5a36" stroke="#0d0805" stroke-width="1.500"/>':''):''}`;
 }
 /* the way a unit looks: a small compass on the corner of its base */
-const facing=u=>`<g class="facing" transform="translate(34,-13) rotate(${-u.face})"><circle r="9.500" fill="#0d0805" stroke="#fff1c4" stroke-width="1.300"/><path d="M-5-5L7 0-5 5-2.500 0z" fill="#fff1c4"/></g>`;
+const facing=u=>`<g class="facing" transform="translate(34,-13) rotate(${turned?180-u.face:-u.face})"><circle r="9.500" fill="#0d0805" stroke="#fff1c4" stroke-width="1.300"/><path d="M-5-5L7 0-5 5-2.500 0z" fill="#fff1c4"/></g>`;
 /* experience: one chevron for each fight won */
 const chevrons=(n,h=7)=>[...Array(n).keys()].map(k=>`<path d="M-6 ${3-k*h}l6-5 6 5v4l-6-5-6 5z" fill="#ffd35c"/>`).join('');
 const veteran=u=>u.xp?`<g class="veteran" transform="translate(-33,10)"><rect x="-9" y="${-5-u.xp*7}" width="18" height="${7+u.xp*7+5}" rx="4" fill="#0d0805" stroke="#ffd35c" stroke-width="1.200"/>${chevrons(u.xp)}</g>`:'';
@@ -67,7 +70,8 @@ const veteran=u=>u.xp?`<g class="veteran" transform="translate(-33,10)"><rect x=
 const hiddenMark=u=>`<g class="hidden" transform="translate(0,${u.xp?-u.xp*7-6:0})"><circle cx="-33" cy="-13" r="10" fill="#1c2a10" stroke="#cfe3a0" stroke-width="1.500"/><path d="M-39-13q6-7 12 0-6 7-12 0z" fill="none" stroke="#cfe3a0" stroke-width="1.600"/><path d="M-39-7l12-12" stroke="#cfe3a0" stroke-width="2"/></g>`;
 
 function terrain(k){
-  const B=BATTLES[k], al=seeded(k.length*977+103), t=i=>B.map[row(i)][col(i)], all=[...Array(CELLS).keys()];
+  const B=BATTLES[k], al=seeded(k.length*977+103), t=i=>B.map[row(spot(i))][col(spot(i))], all=[...Array(CELLS).keys()];
+  const xy=cellPlace, hexa=(i,k)=>hexagon(cellPlace(i),k); /* here cells are counted as they stand on the screen */
   let s='';
   all.forEach(i=>{s+=`<polygon points="${hexa(i,1.01)}" fill="${B.ground[al()>.5?1:0]}" fill-opacity="${(.35+al()*.65).toFixed(2)}"/>`;});
   all.forEach(i=>{const [x,y]=xy(i);for(let j=0;j<3;j++){const a=x+(al()-.5)*66,b=y+(al()-.5)*66;s+=`<path d="M${a.toFixed(0)} ${b.toFixed(0)}l-2-6m2 6l1-8m-1 8l4-5" stroke="#4f5520" stroke-width="1.200" opacity=".45" fill="none"/>`;}});
@@ -112,7 +116,7 @@ function terrain(k){
   all.filter(i=>WOODS.includes(t(i))).forEach(i=>{const [x,y]=xy(i);s+=`<ellipse cx="${x}" cy="${y+6}" rx="42" ry="34" fill="#4c5a26" opacity=".75"/>`;
     [[-20,-12],[14,-16],[-30,10],[0,6],[27,8],[-12,28],[16,28]].forEach(([a,b])=>{const X=x+a,Y=y+b;s+=`<ellipse cx="${X+4}" cy="${Y+3}" rx="13" ry="5" fill="#1c1208" opacity=".35"/><path d="M${X-2} ${Y+2}h4v-9h-4z" fill="#4a2f18"/><circle cx="${X}" cy="${Y-14}" r="13" fill="#36501f"/><path d="M${X-9} ${Y-23}a13 13 0 0 1 16-2q-3 14-16 14z" fill="#5a7a30"/>`;});});
   all.filter(i=>STAKES.includes(t(i))).forEach(i=>{const [x,y]=xy(i);s+=`<path d="M${x-40} ${y-24}h80" stroke="#1c1208" stroke-width="5" opacity=".3"/>`+[-36,-24,-12,0,12,24,36].map(d=>`<path d="M${x+d} ${y-20}l${d%24?4:-3}-22" stroke="#6b4a28" stroke-width="5" stroke-linecap="round"/><path d="M${x+d+(d%24?4:-3)} ${y-42}l0-6" stroke="#e2cf9c" stroke-width="3" stroke-linecap="round"/>`).join('');});
-  [0,1].forEach(c=>{const i=campOf(B,c);const [x,y]=xy(i);s+=`<g class="c${c}"><polygon points="${hexa(i,.88)}" fill="#6b4a28" opacity=".55" stroke="#3a2512" stroke-width="5" stroke-dasharray="7 3"/>${[[-24,-2],[24,-2],[0,14]].map(([a,b])=>`<path d="M${x+a-17} ${y+b+10}l17-26 17 26z" fill="#efe3c4"/><path d="M${x+a} ${y+b-16}l17 26h-11z" fill="#c4b48c"/><path d="M${x+a} ${y+b-16}v-9l9 4-9 4" fill="var(--e)" stroke="#3a2512"/>`).join('')}</g>`;});
+  [0,1].forEach(c=>{const i=spot(campOf(B,c));const [x,y]=xy(i);s+=`<g class="c${c}"><polygon points="${hexa(i,.88)}" fill="#6b4a28" opacity=".55" stroke="#3a2512" stroke-width="5" stroke-dasharray="7 3"/>${[[-24,-2],[24,-2],[0,14]].map(([a,b])=>`<path d="M${x+a-17} ${y+b+10}l17-26 17 26z" fill="#efe3c4"/><path d="M${x+a} ${y+b-16}l17 26h-11z" fill="#c4b48c"/><path d="M${x+a} ${y+b-16}v-9l9 4-9 4" fill="var(--e)" stroke="#3a2512"/>`).join('')}</g>`;});
   s+=all.map(i=>`<polygon points="${hexa(i)}" fill="none" stroke="#33260f" stroke-opacity=".32" stroke-width="1.500"/>`).join('');
   return s;
 }

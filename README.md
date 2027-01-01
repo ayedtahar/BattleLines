@@ -1,6 +1,6 @@
 # BattleLines
 
-Twenty real battles on a wooden board, played in your browser. Move your blocks of soldiers, use the ground, hide troops in the woods, and break the enemy's morale before yours breaks. Play against the computer, or with a friend on the same screen.
+Twenty real battles on a wooden board, played in your browser. Move your blocks of soldiers, use the ground, hide troops in the woods, and break the enemy's morale before yours breaks. Lead either army, against the computer at three levels of difficulty, or with a friend on the same screen.
 
 ![The battle of Ain Jalut: horsemen marked with a crossed eye are hidden in the woods](docs/battlelines.png)
 
@@ -12,7 +12,7 @@ To play without the internet, download this repository and double-click `index.h
 
 ## The battles
 
-| Era | Battle | You lead | Against |
+| Era | Battle | One side | The other |
 |---|---|---|---|
 | Antiquity | Marathon, 490 BC | Miltiades | Datis |
 | Antiquity | Gaugamela, 331 BC | Alexander | Darius III |
@@ -43,7 +43,7 @@ The Muslim commanders are shown by their standard, never as a person.
 
 ## How to play
 
-1. Choose a battle in the list, then tap the big "Play" button on the board.
+1. Choose a battle in the list, your side, and the difficulty. Then tap the big "Play" button on the board.
 2. Your army is at the bottom. Tap one of your units.
 3. Tap a light cell to move, or an enemy ringed in red to attack. The game shows the exact result under the "Attack" button.
 4. You have four orders per turn. Then tap "End turn". The buttons are right under the board.
@@ -58,7 +58,7 @@ There is no luck: no dice, no draws. The same attack always gives the same resul
 
 **Protect your general: if he falls, the battle is over.**
 
-**The squares under the map compare the two armies.** Full squares are men. Pale squares are what weapons, armour, courage and experience add. Dark squares are lost. At Cannae, 50,000 men under Hannibal face 86,000 Romans. The larger army hits harder, so the smaller one has to be clever.
+**The squares above the map compare the two armies.** Full squares are men. Pale squares are what weapons, armour, courage and experience add. Dark squares are lost. At Cannae, 50,000 men under Hannibal face 86,000 Romans. The larger army hits harder, so the smaller one has to be clever.
 
 A unit runs away when its morale falls to zero, or when too few men are left. The small round compass on each block shows where it looks: go round it and strike from the side or behind.
 
@@ -70,7 +70,7 @@ The ground decides a lot:
 - **Sight**: woods and hills hide troops. Dark cells are places nobody on your side can see.
 - **Ambush**: a unit that starts hidden hits harder, and the enemy cannot strike back.
 
-The computer follows the same rules: it only knows what its own units can see. The "Rules" button explains the rest.
+The computer follows the same rules: it only knows what its own units can see. You have four orders each turn. The computer has three on Easy, four on Normal and five on Hard. The "Rules" button explains the rest.
 
 ## For developers
 
