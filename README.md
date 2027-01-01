@@ -46,7 +46,7 @@ The Muslim commanders are shown by their standard, never as a person.
 1. Choose a battle in the list, your side, and the difficulty. Then tap the big "Play" button on the board.
 2. Your army is at the bottom. Tap one of your units.
 3. Tap a light cell to move, or an enemy ringed in red to attack. The game shows the exact result under the "Attack" button.
-4. You have four orders per turn. Then tap "End turn". The buttons are right under the board.
+4. Each unit can move once, then attack once, every turn. A gold ring means that it can still do something. Then tap "End turn". The buttons are right under the board.
 
 There is no luck: no dice, no draws. The same attack always gives the same result. Each unit has:
 
@@ -56,7 +56,7 @@ There is no luck: no dice, no draws. The same attack always gives the same resul
 - **Experience**. A unit that wins a fight earns a chevron: more morale, more stamina, and it holds on longer when few men are left.
 - **Range**. Longbows shoot the furthest, then bows, crossbows and slings, then javelins. A dashed red line shows how far a unit shoots. Horse archers and light horse shoot, then ride away.
 
-**Protect your general: if he falls, the battle is over.**
+**Protect your general: if he falls, the battle is over.** Keep your men around him: each one beside him weakens the blows aimed at him.
 
 **The squares above the map compare the two armies.** Full squares are men. Pale squares are what weapons, armour, courage and experience add. Dark squares are lost. At Cannae, 50,000 men under Hannibal face 86,000 Romans. The larger army hits harder, so the smaller one has to be clever.
 
@@ -70,7 +70,7 @@ The ground decides a lot:
 - **Sight**: woods and hills hide troops. Dark cells are places nobody on your side can see.
 - **Ambush**: a unit that starts hidden hits harder, and the enemy cannot strike back.
 
-The computer follows the same rules: it only knows what its own units can see. You have four orders each turn. The computer has three on Easy, four on Normal and five on Hard. The "Rules" button explains the rest.
+The computer follows the same rules: it only knows what its own units can see. The difficulty only changes the morale of its army: a third less on Easy, a third more on Hard. The "Rules" button explains the rest.
 
 ## For developers
 

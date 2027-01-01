@@ -1,6 +1,6 @@
 /* The rules alone. No access to the page, so node can test them.
    Side 0 starts at the bottom of the board and moves up; side 1 starts at the top. */
-const COLS=9, ROWS=12, CELLS=COLS*ROWS, ORDERS=4, NIGHTFALL=24;
+const COLS=9, ROWS=12, CELLS=COLS*ROWS, NIGHTFALL=15;
 
 /* Nothing is left to chance: the same attack always gives the same result.
    men: how many · armour, kit (weapons), morale, stamina: from 0 to 100, all worn down by fighting
@@ -49,6 +49,8 @@ const TOO_FEW=.25, SHOCK=30;
 /* each fight a unit wins gives it a chevron, up to CHEVRONS. Each chevron: BONUS more morale and stamina, STEADY less morale lost
    (twice that when half its men are gone), and it can lose GRIT more of its men before it runs */
 const CHEVRONS=3, BONUS=10, STEADY=.1, GRIT=.05;
+/* in percent: how much each friend beside a general weakens the blows aimed at him */
+const GUARD=12;
 /* in percent: what an army twice as large adds to each attack, and the most it can add */
 const DEEP=10, DEEPER=15;
 const TERRAINS={'.':'Plain',h:'Hill',H:'High hill',f:'Wood',F:'Wooded hill',r:'River',g:'Bridge',M:'High mountain',m:'Mud',w:'Deep water',v:'Ravine',k:'Stakes',K:'Stakes on a hill'};
@@ -69,14 +71,13 @@ const LETTERS={L:'legion',P:'punic',W:'warrior',V:'velite',A:'archer',s:'slinger
   S:'spearman',F:'foot',R:'rider',H:'horsebow',K:'knight',B:'longbow',X:'wall',O:'hoplite',I:'phalanx',Q:'persian',
   J:'militia',M:'manatarms',U:'crossbow',N:'lighthorse',Y:'companion',Z:'cataphract',D:'mamluk',T:'chariot'};
 const campOf=(B,c)=>B.camps?.[c]??(c?4:CELLS-5);
-const ordersFor=E=>{const s=BATTLES[E.b].slow;return Math.max(1,(s&&s.c===E.side&&E.turn<=s.until?s.orders:ORDERS)+(E.extra?.[E.side]||0));};
-/* how well the computer commands: orders more or less each turn, and the morale of its army. Two players, and the tests, play level 1 */
-const LEVELS=[{name:'Easy',orders:-1,morale:.9},{name:'Normal',orders:0,morale:1},{name:'Hard',orders:1,morale:1.1}];
+/* the difficulty is the morale of the computer's army. Two players, and the tests, play level 1 */
+const LEVELS=[{name:'Easy',morale:.65},{name:'Normal',morale:1},{name:'Hard',morale:1.35}];
 function setLevel(E,n,c){
-  const L=LEVELS[n]; E.extra=[0,0]; E.extra[c]=L.orders; E.heart[c]=E.morale[c]=Math.round(BATTLES[E.b].morale[c]*L.morale); E.orders=ordersFor(E); return E;
+  E.heart[c]=E.morale[c]=Math.round(BATTLES[E.b].morale[c]*LEVELS[n].morale); return E;
 }
 function newGame(k){
-  const B=BATTLES[k], E={b:k,turn:1,side:0,orders:ORDERS,u:[],morale:[...B.morale],heart:[...B.morale],losses:[0,0],over:null,n:0,size:[armySize(k,0),armySize(k,1)]};
+  const B=BATTLES[k], E={b:k,turn:1,side:0,u:[],morale:[...B.morale],heart:[...B.morale],losses:[0,0],over:null,n:0,size:[armySize(k,0),armySize(k,1)]};
   [B.them,B.us].forEach((l,s)=>l.forEach((line,r)=>[...line].forEach((x,c)=>{
     if(LETTERS[x]) place(E,LETTERS[x],s?0:1,cellAt(c,s?ROWS-l.length-(B.usRow||0)+r:r+(B.themRow||0)));
   })));
@@ -86,7 +87,6 @@ function newGame(k){
     if(B.weakWings===u.c&&u.t!=='general'&&(col(u.p)<2||col(u.p)>6)) u.morale=u.max.morale-=25;
   }
   E.full=[0,1].map(c=>armyForce(E,c).worth);
-  E.orders=ordersFor(E);
   return E;
 }
 /* men, armour, kit, morale, stamina: what is left of each, "max" the most it can have · xp: chevrons · face: the way it looks, in degrees, 90 is up
@@ -151,13 +151,14 @@ const arc=(v,p)=>{const d=Math.abs((angle(v.p,p)-v.face+540)%360-180), past=v.c?
 /* a unit that looks more or less ahead looks straight ahead, so that a line stays a line */
 const look=(u,a)=>{const home=u.c?270:90;u.face=Math.abs((a-home+540)%360-180)<=65?home:Math.round(a/30)*30%360;};
 const reach=(E,t,de,p)=>TYPES[t].range?TYPES[t].range+(level(E,de)>level(E,p)?1:0):0;
-const orderCost=(E,u)=>u.o?0:1;
+/* an army caught on the march is slower at first */
+const pace=(E,u)=>{const s=BATTLES[E.b].slow;return Math.max(1,speed(u)-(s&&s.c===u.c&&E.turn<=s.until?1:0));};
 
 /* reachable cells → [distance walked, cell before]. Enemies out of sight are not avoided: you walk into them. */
 function walk(E,u){
   const found=new Map();
-  if(u.m||u.a===1||E.orders<orderCost(E,u)) return found; /* a: 2 means that it has shot and may still ride or run away */
-  const mv=speed(u); let frontier=[[u.p,0]]; const done=new Map([[u.p,-1]]);
+  if(u.m||u.a===1) return found; /* a: 2 means that it has shot and may still ride or run away */
+  const mv=pace(E,u); let frontier=[[u.p,0]]; const done=new Map([[u.p,-1]]);
   while(frontier.length){
     const next=[];
     for(const [i,d] of frontier) for(const j of neighbours(i)){
@@ -245,6 +246,7 @@ function blow(E,u,v,o={}){
   }
   if(up>0) add('Target stands higher',-25);
   if(inWood(E,v.p)) add('Target among trees',-25);
+  if(v.t==='general') add('His men protect him',-GUARD*Math.min(4,neighbours(v.p).filter(j=>unitAt(E,j)?.c===v.c).length));
   if(besideGeneral(E,u,de)) add('General beside it',15);
   const tired=fatigue(u); if(tired>1) add(tired===3?'Exhausted':'Tired',tired===3?-40:-20);
   const ready=o.back==='front'&&TYPES[v.t].mounted&&['spear','pike'].includes(T.weapon); /* horses that come at the points are hit first */
@@ -298,10 +300,10 @@ function checkEnd(E){
   if(E.over) return;
   for(const c of [1-E.side,E.side]) if(E.morale[c]<=0||!E.u.some(u=>u.c===c)){E.over={g:1-c,cause:'rout'};return;}
 }
-const targets=(E,u,de=u.p)=>u.a||E.orders<orderCost(E,u)?[]:E.u.filter(v=>v.c!==u.c&&(dist(de,v.p)===1||(reach(E,u.t,de,v.p)>=dist(de,v.p)&&!(TYPES[u.t].still&&(u.m||de!==u.p))))&&visible(E,v,u.c));
+const targets=(E,u,de=u.p)=>u.a?[]:E.u.filter(v=>v.c!==u.c&&(dist(de,v.p)===1||(reach(E,u.t,de,v.p)>=dist(de,v.p)&&!(TYPES[u.t].still&&(u.m||de!==u.p))))&&visible(E,v,u.c));
 
 /* ---- actions: these change E ---- */
-function giveOrder(E,u){if(!u.o){u.h=concealed(E,u)?1:0;E.orders--;u.o=1;}}
+function giveOrder(E,u){if(!u.o){u.h=concealed(E,u)?1:0;u.o=1;}}
 /* returns false, or the cells walked; "found" lists the hidden enemies met on the way */
 function move(E,u,p){
   const w=walk(E,u).get(p); if(!w) return false;
@@ -332,7 +334,7 @@ function attack(E,u,v){
   if(x.fell){ev.fell=true;flee(E,u,ev);}
   checkEnd(E); return ev;
 }
-const canReform=(E,u)=>!u.r&&!u.m&&!u.a&&(u.morale<u.max.morale||u.stamina<u.max.stamina)&&E.orders>=orderCost(E,u)&&!inContact(E,u.p,u.c);
+const canReform=(E,u)=>!u.r&&!u.m&&!u.a&&(u.morale<u.max.morale||u.stamina<u.max.stamina)&&!inContact(E,u.p,u.c);
 function reform(E,u){if(!canReform(E,u)) return false; giveOrder(E,u); gain(u,'morale',25);gain(u,'stamina',30);gain(u,'kit',10);u.r=1;u.a=1;u.m=1; return true;}
 /* at the end of its side's turn a unit turns towards the nearest enemy it knows of, unless one already stands in front of it.
    Infantry standing in a line keeps the line, and only turns against an enemy who touches it */
@@ -342,7 +344,7 @@ function turnAbout(E,u){
   if(l.length&&l[0][1]&&(!inLine||l[0][0]===1)) look(u,angle(u.p,l[0][3].p));
 }
 
-/* the whole connected line steps one cell, slanting left (0) or right (1), for two orders */
+/* the whole connected line steps one cell, slanting left (0) or right (1) */
 function lineOf(E,u){
   if(!TYPES[u.t].line) return [];
   const l=[u];
@@ -350,7 +352,6 @@ function lineOf(E,u){
   return l;
 }
 function linePlan(E,u,dir){
-  if(E.orders<2) return [];
   const occupied=new Set(E.u.filter(x=>visible(E,x,u.c)).map(x=>x.p)), plan=[];
   for(const x of lineOf(E,u).sort((a,b)=>(row(a.p)-row(b.p))*(u.c?-1:1))){
     if(x.m||x.a||x.o||inContact(E,x.p,x.c)) continue;
@@ -362,8 +363,8 @@ function linePlan(E,u,dir){
 }
 function advanceLine(E,u,dir){
   const plan=linePlan(E,u,dir); if(plan.length<2) return false;
-  E.orders-=2; /* whoever finds a hidden enemy in the way stays put */
-  for(const [id,j] of plan){const x=E.u.find(y=>y.id===id);if(unitAt(E,j)) continue;lose(x,'stamina',10*effort(E,x,[x.p,j]));x.p=j;x.m=1;x.face=u.c?270:90;} return true;
+  /* whoever finds a hidden enemy in the way stays put */
+  for(const [id,j] of plan){const x=E.u.find(y=>y.id===id);if(unitAt(E,j)) continue;giveOrder(E,x);lose(x,'stamina',10*effort(E,x,[x.p,j]));x.p=j;x.m=1;x.face=u.c?270:90;} return true;
 }
 function endTurn(E){
   const ev={}, B=BATTLES[E.b], c=E.side, x=unitAt(E,campOf(B,1-c));
@@ -379,7 +380,7 @@ function endTurn(E){
     const r=E.morale.map((m,i)=>m/E.heart[i]);
     E.turn=NIGHTFALL;E.over={g:r[0]===r[1]?-1:r[0]>r[1]?0:1,cause:'night'};return ev;
   }
-  E.orders=ordersFor(E); for(const u of E.u) if(u.c===E.side) {u.m=u.a=u.o=u.h=0;u.s=Math.max(0,u.s-1);}
+  for(const u of E.u) if(u.c===E.side) {u.m=u.a=u.o=u.h=0;u.s=Math.max(0,u.s-1);}
   for(const R of B.reinforcements||[]) if(R.turn===E.turn&&R.c===E.side){
     for(const [t,co,ra] of R.u){let p=cellAt(co,ra); if(unitAt(E,p)) p=neighbours(p).find(j=>!unitAt(E,j))??-1; if(p>=0) place(E,t,R.c,p);}
     ev.reinforcements=R.text; E.full[R.c]=Math.max(E.full[R.c],armyForce(E,R.c).worth);

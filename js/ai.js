@@ -1,4 +1,4 @@
-/* The opponent: for each order it weighs every possible move and plays the best one.
+/* The opponent: it weighs every possible move of every unit, plays the best one, and starts again until nothing is worth doing.
    It plays by the same rules of sight: it only knows the enemies its own units can see. */
 function cellValue(E,u,p){
   const T=TYPES[u.t], enemies=E.u.filter(v=>v.c!==u.c), friends=E.u.filter(v=>v.c===u.c&&v!==u), s=ground(E,p);
@@ -34,7 +34,7 @@ function chooseMove(real,noise){
   const E=known(real,real.side);
   let best=null; const consider=(s,c)=>{if(noise) s+=noise()*2; if(!best||s>best.s) best={s,...c};};
   for(const u of E.u.filter(x=>x.c===E.side&&!x.w)){
-    const here=cellValue(E,u,u.p), price=orderCost(E,u)*.4, weary=[0,.4,2.6,5][fatigue(u)];
+    const here=cellValue(E,u,u.p), price=u.o?0:.4, weary=[0,.4,2.6,5][fatigue(u)];
     for(const v of targets(E,u)) consider(strikeValue(E,u,v)-price,{k:'strike',u:u.id,v:v.id});
     for(const [p,m] of reachable(E,u)){
       const gain=cellValue(E,u,p)-here; let blow=0;
@@ -54,7 +54,7 @@ function chooseMove(real,noise){
 function playMove(E,noise){
   /* troops in ambush wait together until an enemy comes within reach, or they are found */
   const waiting=E.u.filter(u=>u.w&&u.c===E.side);
-  if(waiting.length&&(E.turn>=(BATTLES[E.b].wake||8)||waiting.some(u=>u.men<u.max.men||E.u.some(v=>v.c!==u.c&&dist(u.p,v.p)<=Math.min(4,TYPES[u.t].mv+1)&&visible(E,v,u.c))))) for(const u of waiting) u.w=0;
+  if(waiting.length&&(E.turn>=(BATTLES[E.b].wake||4)||waiting.some(u=>u.men<u.max.men||E.u.some(v=>v.c!==u.c&&dist(u.p,v.p)<=Math.min(4,TYPES[u.t].mv+1)&&visible(E,v,u.c))))) for(const u of waiting) u.w=0;
   const c=chooseMove(E,noise); if(!c) return null;
   const u=E.u.find(x=>x.id===c.u);
   if(c.k==='strike') return {...c,combat:attack(E,u,E.u.find(x=>x.id===c.v))};

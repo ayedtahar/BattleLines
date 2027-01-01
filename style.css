@@ -48,7 +48,7 @@ aside h2{font-size:25px}aside p{color:var(--soft)}
 #range path{fill:none;stroke:#e23a26;stroke-width:4;stroke-dasharray:9 6;stroke-linecap:round;pointer-events:none}.promoted{animation:rise 1.6s forwards;pointer-events:none;filter:drop-shadow(0 0 2px #0d0805)}.stripes{height:26px;width:20px;vertical-align:-7px;margin-right:6px}.sum{font-size:19px;min-height:31px}.sum b{color:var(--gold)}
 .actions{display:grid;grid-template-columns:1fr 1.9fr 1.1fr;gap:6px}.actions>div{display:flex;gap:6px}.actions>div button{flex:1}.actions>div button:first-child:nth-last-child(3),.actions>div button:first-child:nth-last-child(3)~button{font-size:15px;padding:0}.actions button{min-height:48px;white-space:nowrap;padding-left:4px;padding-right:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}
-.orders{display:flex;align-items:center;gap:7px;flex:none}.orders i{width:16px;height:16px;border-radius:50%;background:var(--gold)}.orders i.empty{background:#1d0506}
+.left{color:var(--gold);font-weight:600;font-size:18px;white-space:nowrap}
 .card{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 14px;align-items:center;background:var(--bg2);border-radius:8px;padding:12px}
 .card h3{font-size:19px;align-self:end}.card p{align-self:start}.card p{font-size:16.500px}.thumb{width:104px;grid-row:span 2}
 .combat{background:var(--bg2);border-radius:8px;padding:12px;display:grid;gap:8px}
@@ -67,7 +67,7 @@ dialog::backdrop{background:#1d0506cc}dialog h2{font-size:28px;margin-bottom:12p
   header #armies{order:3;flex-basis:100%;max-width:none}body[class=""] #board{max-height:44vh;max-height:44svh}
   .hint b{font-size:17px}.duel{font-size:15px}.duel .verdict{font-size:16px}
   /* while playing, everything fits in one screen: the turn replaces the title, and the board takes what is left */
-  .playing h1,.over h1,.turn{display:none}.playing #turn,.over #turn{display:flex}#turn h2{font-size:20px;white-space:nowrap}#turn small{font-size:14px}#turn .orders{gap:5px}#turn .orders i{width:13px;height:13px}
+  .playing h1,.over h1,.turn{display:none}.playing #turn,.over #turn{display:flex}#turn h2{font-size:20px;white-space:nowrap}#turn small{font-size:14px}#turn .left{font-size:16px}
   .playing header,.over header{padding:4px 12px;gap:4px 10px}.playing main,.over main{padding-top:4px;gap:6px}.playing aside,.over aside{gap:8px}
   .side small{font-size:13px}.side b{font-size:15px}.side{gap:2px}.squares i{height:10px}
   main{grid-template-columns:minmax(0,1fr);padding:6px 6px 24px;gap:10px}
@@ -75,4 +75,4 @@ dialog::backdrop{background:#1d0506cc}dialog h2{font-size:28px;margin-bottom:12p
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.loss{animation:none}}
 @media(max-width:420px){h1{font-size:20px}header{gap:10px}}
-@media(max-width:385px){#turn h2{font-size:17px}#turn{gap:8px}#turn .orders{gap:3px}#turn .orders i{width:11px;height:11px}.playing nav,.over nav{gap:4px}.playing nav button,.over nav button{padding:4px 6px}}
+@media(max-width:385px){#turn h2{font-size:17px}#turn{gap:8px}#turn .left{font-size:14px}.playing nav,.over nav{gap:4px}.playing nav button,.over nav button{padding:4px 6px}}

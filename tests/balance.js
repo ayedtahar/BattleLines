@@ -18,7 +18,7 @@ new Function('N','k',src+`
       let e; while(!E.over&&(e=playMove(E,Math.random))){
         if(e.combat) fights++;
         if(++guard>5000) throw Error('endless game '+k);
-        if(E.orders<0||new Set(E.u.map(u=>u.p)).size!==E.u.length||E.u.some(u=>routs(u)||NUMBERS.some(n=>!Number.isInteger(u[n])||u[n]<0||u[n]>u.max[n]))) throw Error('invalid state '+JSON.stringify(e));
+        if(new Set(E.u.map(u=>u.p)).size!==E.u.length||E.u.some(u=>routs(u)||NUMBERS.some(n=>!Number.isInteger(u[n])||u[n]<0||u[n]>u.max[n]))) throw Error('invalid state '+JSON.stringify(e));
       }
       if(!E.over) endTurn(E);
     }
