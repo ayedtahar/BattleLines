@@ -124,7 +124,7 @@ const BATTLES={
     map:['vvvvgvvvv','v........','v.h......','v........','vv.......','v........','v........','v........','v.......h','v......hH','v.......h','vv.......'],
   },
   qadisiyyah:{
-    era:'Early Islam',name:'Al-Qadisiyyah',date:'about 636',level:'Hard',morale:[14,13],generals:['banner','lord'],camps:[103,13],
+    era:'Early Islam',name:'Al-Qadisiyyah',date:'about 636',level:'Hard',morale:[14,12],generals:['banner','lord'],camps:[103,13],
     leaders:['Sa’d ibn Abi Waqqas','Rostam'],peoples:['Rashidun army','Sasanians'],
     ground:['#c9a765','#d6b87c'],colors:[GREEN,['#a3541a','#6b340c','#f3dfa6']],
     names:[{foot:'Arab infantry',rider:'Arab horsemen'},{spearman:'Sasanian foot',persian:'Foot archers',cataphract:'Savaran, noble cavalry',cavalry:'Persian horse',elephant:'War elephants'}],labels:{r:'Canal',g:'Causeway',m:'Marsh'},
