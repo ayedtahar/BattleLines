@@ -67,6 +67,7 @@ function render(){
   document.body.className=menu?'':tale?'playing tale':E.over?'over':'playing';
   $('armies').innerHTML=menu?'':armies(); $('turn').innerHTML=menu?'':turnInfo();
   $('panel').innerHTML=menu?menuView():tale?taleView():E.over?endView():turnView(u);
+  $('story').hidden=!tale; if(tale){$('story').textContent=HISTORY[E.b][tale.n][0];}
   $('start').hidden=!menu&&!handover; $('start').textContent=handover?`▶ ${B.leaders[E.side]} is ready`:`▶ Play ${BATTLES[choice].name}`;
   save();
 }
@@ -163,9 +164,9 @@ function endView(){
   const B=BATTLES[E.b], g=E.over.g, q=E.over.cause==='night';
   const title=g<0?'Nobody wins':twoPlayers?`${B.leaders[g]} wins`:g===me?'Victory':'Defeat';
   const next=Object.keys(BATTLES)[Object.keys(BATTLES).indexOf(E.b)+1];
-  return `<h2 style="font-size:36px">${title}</h2><button data-a="tale">▶ Watch what really happened</button><p>${q?'Night parts the armies.':E.over.cause==='general'?`${B.leaders[1-g]} ${E.over.fled?'flees':'falls'} on turn ${E.turn}. Without a commander, the army gives up.`:`${B.peoples[1-g]}: morale breaks on turn ${E.turn} and the army runs.`}</p>
+  return `<h2 style="font-size:36px">${title}</h2><p>${q?'Night parts the armies.':E.over.cause==='general'?`${B.leaders[1-g]} ${E.over.fled?'flees':'falls'} on turn ${E.turn}. Without a commander, the army gives up.`:`${B.peoples[1-g]}: morale breaks on turn ${E.turn} and the army runs.`}</p>
+  <div class="brief"><h3>What really happened</h3><button data-a="tale">▶ Watch it on the map</button><p>${B.past}</p></div>
   <div class="combat"><ul>${both().map(c=>`<li><span>${B.peoples[c]}, losses</span><b>${count(E.losses[c])}</b></li><li><span>${B.peoples[c]}, units standing</span><b>${E.u.filter(u=>u.c===c).length}</b></li>`).join('')}</ul></div>
-  <div class="brief"><h3>What really happened</h3><p>${B.past}</p></div>
   ${g===me&&!twoPlayers&&next?`<button class="gold" data-a="nextBattle" data-v="${next}">Next battle: ${BATTLES[next].name}</button>`:''}
   <button data-a="begin" class="${g===me&&!twoPlayers&&next?'':'gold'}">Play again: ${B.name}</button><button data-a="menu">Choose another battle</button>`;
 }
@@ -185,12 +186,20 @@ function describe(e){
 function taleView(){
   const H=HISTORY[E.b], last=tale.n===H.length-1;
   return `<div class="actions"><button data-a="scene" data-v="-1" ${tale.n?'':'disabled'}>Back</button><div><button data-a="pause" ${last?'disabled':''}>${tale.auto&&!last?'Pause':'Play'}</button><button data-a="scene" data-v="1" ${last?'disabled':''}>Next</button></div><button data-a="closeTale" class="${last?'gold':''}">Close</button></div>
-  <div id="unit" aria-live="polite"><p class="story">${H[tale.n][0]}</p></div>
   <div class="turn">${turnInfo()}</div><p class="small">A simplified picture: the map and the moves are a summary of what historians tell.</p>`;
+}
+/* the text of a scene goes where it hides the fewest units: above all those that act in it, and where they end up */
+function placeStory(n){
+  const box=$('story'), board=$('board').getBoundingClientRect(), scale=board.height/VB[3], half=box.offsetHeight/2/scale, side=box.offsetWidth/2/scale, centre=VB[0]+VB[2]/2;
+  const before=stage(E.b,n), after=stage(E.b,n+1), acting=new Set(HISTORY[E.b][n].slice(1).flatMap(([who])=>cast(before,who).map(u=>u.id)));
+  const units=[[before,1],[after,4]].flatMap(([X,w])=>X.u.map(u=>[...xy(u.p),acting.has(u.id)?2*w:w])).filter(([x])=>Math.abs(x-centre)<side+15);
+  const low=VB[1]+half+14, high=VB[1]+VB[3]-half-14;
+  let best=null; for(let k=0;k<=60;k++){const y=low+(high-low)*k/60, hidden=units.reduce((t,[,v,w])=>t+w*Math.max(0,Math.min(1,(half+40-Math.abs(v-6-y))/50)),0);if(!best||hidden<best.hidden) best={y,hidden};}
+  box.style.top=(board.top-$('table').getBoundingClientRect().top+(best.y-VB[1])*scale)/$('table').offsetHeight*100+'%';
 }
 async function scene(n){
   const H=HISTORY[E.b], run=++tale.run, still=()=>tale?.run===run;
-  tale.n=n; E=stage(E.b,n); const moves=playScene(E,H[n],false); render();
+  tale.n=n; E=stage(E.b,n); const moves=playScene(E,H[n],false); render(); placeStory(n);
   if(moves.moved.length){play(moves.moved.some(u=>TYPES[u.t].mounted)?'gallop':'march');}
   await wait(moves.moved.length?1500:500); if(!still()) return;
   const {hits,lost}=playScene(E,H[n],true);
