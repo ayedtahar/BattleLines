@@ -71,12 +71,10 @@ const LETTERS={L:'legion',P:'punic',W:'warrior',V:'velite',A:'archer',s:'slinger
   S:'spearman',F:'foot',R:'rider',H:'horsebow',K:'knight',B:'longbow',X:'wall',O:'hoplite',I:'phalanx',Q:'persian',
   J:'militia',M:'manatarms',U:'crossbow',N:'lighthorse',Y:'companion',Z:'cataphract',D:'mamluk',T:'chariot'};
 const campOf=(B,c)=>B.camps?.[c]??(c?4:CELLS-5);
-/* the difficulty is above all the morale of the computer's army. Two players, and the tests, play level 1 */
+/* the difficulty is the morale of the computer's army. Two players, and the tests, play level 1 */
 const LEVELS=[{name:'Easy',morale:.65},{name:'Normal',morale:1},{name:'Hard',morale:1.35}];
 function setLevel(E,n,c){
-  E.heart[c]=E.morale[c]=Math.round(BATTLES[E.b].morale[c]*LEVELS[n].morale);
-  /* where an army can win by getting away, the level also changes how many units must do it */
-  const X=BATTLES[E.b].escape; if(X) E.need=X.need+(X.c===c?1-n:n-1); return E;
+  E.heart[c]=E.morale[c]=Math.round(BATTLES[E.b].morale[c]*LEVELS[n].morale); return E;
 }
 function newGame(k){
   const B=BATTLES[k], E={b:k,turn:1,side:0,u:[],morale:[...B.morale],heart:[...B.morale],losses:[0,0],over:null,n:0,size:[armySize(k,0),armySize(k,1)]};
@@ -106,7 +104,7 @@ function place(E,t,c,p){
 const COUNTED=['elephant','chariot','general'], sizeOf=(E,t,c)=>COUNTED.includes(t)?1:E.size?.[c]??1;
 function armySize(k,c){
   const B=BATTLES[k], all=[...(c?B.them:B.us).join('')].filter(x=>LETTERS[x]).map(x=>LETTERS[x]).concat((B.hidden||[]).filter(h=>h[1]===c).map(h=>h[0]),(B.reinforcements||[]).filter(r=>r.c===c).flatMap(r=>r.u.map(u=>u[0])));
-  const sum=f=>all.filter(f).reduce((n,t)=>n+(B.quality?.[c]?.[t]?.men??TYPES[t].men),0);
+  const sum=f=>all.filter(f).reduce((n,t)=>n+TYPES[t].men,0);
   return B.men?(B.men[c]-sum(t=>COUNTED.includes(t)))/sum(t=>!COUNTED.includes(t)):1;
 }
 /* what a unit is worth, in ordinary foot soldiers: its men, times what weapons, armour, courage and chevrons add. A horseman counts for two */
@@ -307,13 +305,6 @@ const targets=(E,u,de=u.p)=>u.a?[]:E.u.filter(v=>v.c!==u.c&&(dist(de,v.p)===1||(
 /* ---- actions: these change E ---- */
 function giveOrder(E,u){if(!u.o){u.h=concealed(E,u)?1:0;u.o=1;}}
 /* returns false, or the cells walked; "found" lists the hidden enemies met on the way */
-/* some armies can win by getting away: these cells lead out of the trap. The commander stays with his men */
-const needed=E=>E.need??BATTLES[E.b].escape.need, wayOut=(E,i)=>!!BATTLES[E.b].escape?.cells.some(([x,y])=>cellAt(x,y)===i);
-function leave(E,u){
-  const X=BATTLES[E.b].escape; if(!X||u.c!==X.c||u.t==='general'||!wayOut(E,u.p)) return false;
-  E.u.splice(E.u.indexOf(u),1); const s=E.saved??={units:0,men:0,worth:0}; s.units++; s.men+=u.men; s.worth+=worth(u);
-  if(s.units>=needed(E)) E.over={g:X.c,cause:'escape'}; return true;
-}
 function move(E,u,p){
   const w=walk(E,u).get(p); if(!w) return false;
   let path=[p]; while(path[0]!==u.p) path.unshift(w[1].get(path[0]));
@@ -325,7 +316,7 @@ function move(E,u,p){
   }
   u.p=path[path.length-1]; u.m=Math.max(1,path.length-1); lose(u,'stamina',10*effort(E,u,path));
   if(path.length>1) look(u,angle(path[path.length-2],u.p));
-  return {path,found,left:leave(E,u)};
+  return {path,found};
 }
 function attack(E,u,v){
   const x=forecast(E,u,v), dest=x.pushed?retreatCell(E,v):-1, [a,d]=x.after;
@@ -373,7 +364,7 @@ function linePlan(E,u,dir){
 function advanceLine(E,u,dir){
   const plan=linePlan(E,u,dir); if(plan.length<2) return false;
   /* whoever finds a hidden enemy in the way stays put */
-  for(const [id,j] of plan){const x=E.u.find(y=>y.id===id);if(unitAt(E,j)) continue;giveOrder(E,x);lose(x,'stamina',10*effort(E,x,[x.p,j]));x.p=j;x.m=1;x.face=u.c?270:90;leave(E,x);} return true;
+  for(const [id,j] of plan){const x=E.u.find(y=>y.id===id);if(unitAt(E,j)) continue;giveOrder(E,x);lose(x,'stamina',10*effort(E,x,[x.p,j]));x.p=j;x.m=1;x.face=u.c?270:90;} return true;
 }
 function endTurn(E){
   const ev={}, B=BATTLES[E.b], c=E.side, x=unitAt(E,campOf(B,1-c));

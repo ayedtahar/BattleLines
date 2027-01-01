@@ -73,10 +73,6 @@ new Function('assert',src+`
       assert.equal(new Set(E.u.map(u=>u.p)).size,E.u.length,at);assert(E.u.every(u=>u.p>=0&&!CLOSED.includes(ground(E,u.p))),at);}
     assert(E.u.length&&new Set(E.u.map(u=>u.c)).size===1,k);}
     for(let n=0;n<=7;n++) assert(stage('pharsalus',n).u.every(u=>col(u.p)>0));});
-  test('at Trasimene, Romans who reach the road are saved, and enough of them win the battle',()=>{const E=newGame('trasimene'),X=BATTLES.trasimene.escape,[gate]=X.cells.map(([x,y])=>cellAt(x,y));E.side=1;E.u=E.u.filter(u=>u.c===1||u.t==='general');
-    const from=neighbours(gate).find(i=>!wayOut(E,i)&&!CLOSED.includes(ground(E,i))), morale=E.morale[1], flaminius=E.u.find(u=>u.c===1&&u.t==='general');for(const u of E.u.filter(u=>u.p===from)) u.p=-1;
-    flaminius.p=from;assert(move(E,flaminius,gate));assert(E.u.includes(flaminius)&&!E.saved);flaminius.p=-1;
-    for(const u of E.u.filter(u=>u.t==='legion').slice(0,X.need)){assert(!E.over);u.p=from;u.m=0;assert(move(E,u,gate).left);assert(!E.u.includes(u));}assert.equal(E.morale[1],morale);assert.equal(E.saved.units,X.need);assert.equal(E.over.g,1);assert.equal(E.over.cause,'escape');});
   test('each kind of shooter has its own range, and far shots are weaker',()=>{for(const [t,n] of [['longbow',5],['archer',4],['horsebow',4],['slinger',4],['mamluk',3],['lighthorse',3],['velite',2]]) for(let d=2;d<7;d++){const E=field([t,0,0,6],['legion',1,d,6]);assert.equal(targets(E,E.u[0]).length,d<=n?1:0,t+d);}
     const f=d=>{const E=field(['longbow',0,0,6],['legion',1,d,6]);return blow(E,...E.u).men;};assert(f(2)>f(3)&&f(3)>f(5));});
   test('horse archers shoot, then ride away; foot archers stay',()=>{for(const [t,ok] of [['horsebow',true],['lighthorse',true],['archer',false]]){const E=field([t,0,4,8],['legion',1,4,5]),u=E.u[0];attack(E,u,E.u[1]);assert.equal(targets(E,u).length,0);assert.equal(reachable(E,u).size>0,ok);if(ok){assert(move(E,u,cellAt(4,10)));assert.equal(reachable(E,u).size,0);}}});

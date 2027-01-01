@@ -7,7 +7,6 @@
    generals: how each commander is drawn. "banner" shows a standard and no person.
    hold: the side that waits instead of advancing. fog: how far anyone sees, until which turn. rain: bows shoot worse.
    weary: stamina already lost at the start. quality: numbers that differ from TYPES for a kind of unit, for [us, them]. thirst: the side that cannot rest. slow: a side caught on the march, which moves one cell less at first, until which turn.
-   escape: {c: a side that can also win by getting away, cells: [column, row] of the way out, need: how many units}.
    weakWings: the side whose wings have poor morale. defect: a kind of unit changes sides.
    men: how many fought on each side, for [us, them]. Each unit gets its share of them. forces: the range historians give, all of it debated.
    veterans: kinds of units that start with chevrons, for [us, them]. past: what really happened, told at the end.
@@ -47,14 +46,14 @@ const BATTLES={
     leaders:['Hannibal','Flaminius'],peoples:['Carthage','Rome'],
     ground:['#8b9a50','#9dac60'],colors:[['#3d3a82','#24224f','#f0e2b8'],RED],
     names:[{punic:'African veterans',warrior:'Gauls',slinger:'Balearic slingers',cavalry:'Gallic and Iberian horse',lighthorse:'Numidian horse'},{legion:'Cohorts on the march',velite:'Velites',cavalry:'Roman cavalry'}],labels:{w:'Lake Trasimene',F:'Wooded slopes'},
-    men:[50000,25000],forces:['about 50,000','25,000 to 30,000'],veterans:[{punic:1,lighthorse:1,cavalry:1},{}],fog:{sight:3,until:3},slow:{c:1,until:1},wake:1,
-    escape:{c:1,cells:[[8,4],[8,5]],need:5},quality:[{},{legion:{armour:80,kit:95,morale:110,stamina:110},general:{men:600,armour:85,morale:180}}], /* Livy: the best soldiers stood round Flaminius, and the Romans fought for three hours */
+    men:[50000,25000],forces:['about 50,000','25,000 to 30,000'],veterans:[{punic:1,lighthorse:1,cavalry:1},{legion:1}],fog:{sight:3,until:3},slow:{c:1,until:1},wake:1,
+    quality:[{},{legion:{armour:80,kit:95,morale:110,stamina:120}}], /* Livy: many had fought at the Trebia, and they held for three hours */
     text:'Morning fog. A Roman army marches along the lake in a long column. Your men are hidden in the woods above; only the Africans block the road ahead.',
-    tip:'Do not show yourself too early. A unit that starts hidden in the woods strikes harder, and the enemy cannot strike back. The Romans are well armed and will not give up: keep the road closed, because those who leave by it are saved.',
+    tip:'Do not show yourself too early. A unit that starts hidden in the woods strikes harder, and the enemy cannot strike back. The Romans are well armed and tough: break them before they can form a line.',
     other:{text:'Morning fog. Your army marches along the lake in a long column, and it is slow to react on the first turn. Africans block the road ahead. The wooded slopes beside you are silent.',
-      tip:'You cannot win everywhere: break out! Push the Africans off the road, where the gold arrows are. If enough units get away, you win. The others must face the slopes and hold, with Flaminius.'},
+      tip:'The rest of Hannibal’s army is in those woods. Your legions are better armed and last longer than the Gauls: turn to face the slopes, close your ranks, and wear them down.'},
     past:'About 15,000 Romans died in three hours, many of them in the lake. About 6,000 at the head of the column cut their way out, but were caught the next day.',
-    them:['CLLLLLLL.','CV.LGL.LV'],themRow:2,us:['........P','........P','.........','.........','....G....'],usRow:3,
+    them:['CLLLGLLL.','CV.LLL.LV'],themRow:2,us:['........P','........P','.........','.........','....G....'],usRow:3,
     hidden:[['cavalry',0,0,6],['cavalry',0,1,7],['lighthorse',0,0,7],['warrior',0,2,6],['warrior',0,3,6],['warrior',0,4,7],['warrior',0,5,6],['warrior',0,6,6],['slinger',0,3,7],['slinger',0,6,7],['punic',0,7,6]],
     map:['wwwwwwwww','wwwwwwwww','.........','.........','.........','.........','FFFFhFFFF','hFFFFFFFh','hhhHhHhhh','hHHHHHHhh','HHHHHHHHH','HHHHHHHHH'],
   },
