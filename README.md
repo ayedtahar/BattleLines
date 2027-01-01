@@ -35,7 +35,7 @@ To play without the internet, download this repository and double-click `index.h
 | Middle Ages | Kulikovo, 1380 | Dmitry of Moscow | Mamai |
 | Middle Ages | Agincourt, 1415 | Henry V | Charles d'Albret |
 
-The commanders, the dates, the kinds of troops and the main features of the ground are real: the marsh at Marathon, the ravines at Yarmouk, the ridge at Hastings, the mud at Agincourt. The size of each army is an estimate, and historians still disagree.
+The commanders, the dates, the kinds of troops and the main features of the ground are real: the marsh at Marathon, the ravines at Yarmouk, the ridge at Hastings, the mud at Agincourt. The size of each army is an estimate: historians still disagree, and for Teutoburg Forest and Guadalete one side is little more than a guess.
 
 Some things are invented to make a good game: the exact maps, the number of blocks, and all the numbers of the units. A few famous stories may be later legends, and the game says so.
 
@@ -57,6 +57,8 @@ There is no luck: no dice, no draws. The same attack always gives the same resul
 - **Range**. Longbows shoot the furthest, then bows, crossbows and slings, then javelins. A dashed red line shows how far a unit shoots. Horse archers and light horse shoot, then ride away.
 
 **Protect your general: if he falls, the battle is over.**
+
+**The squares at the top compare the two armies.** Full squares are men. Pale squares are what weapons, armour, courage and experience add. Dark squares are lost. At Cannae, 50,000 men under Hannibal face 86,000 Romans. The larger army hits harder, so the smaller one has to be clever.
 
 A unit runs away when its morale falls to zero, or when too few men are left. The small round compass on each block shows where it looks: go round it and strike from the side or behind.
 

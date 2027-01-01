@@ -49,6 +49,8 @@ const TOO_FEW=.25, SHOCK=30;
 /* each fight a unit wins gives it a chevron, up to CHEVRONS. Each chevron: BONUS more morale and stamina, STEADY less morale lost
    (twice that when half its men are gone), and it can lose GRIT more of its men before it runs */
 const CHEVRONS=3, BONUS=10, STEADY=.1, GRIT=.05;
+/* in percent: what an army twice as large adds to each attack, and the most it can add */
+const DEEP=10, DEEPER=15;
 const TERRAINS={'.':'Plain',h:'Hill',H:'High hill',f:'Wood',F:'Wooded hill',r:'River',g:'Bridge',M:'High mountain',m:'Mud',w:'Deep water',v:'Ravine',k:'Stakes',K:'Stakes on a hill'};
 const LEVEL={h:1,F:1,K:1,H:2,M:3}, WOODS='fF', CLOSED='wvrM', STAKES='kK';
 
@@ -69,7 +71,7 @@ const LETTERS={L:'legion',P:'punic',W:'warrior',V:'velite',A:'archer',s:'slinger
 const campOf=(B,c)=>B.camps?.[c]??(c?4:CELLS-5);
 const ordersFor=E=>{const s=BATTLES[E.b].slow;return s&&s.c===E.side&&E.turn<=s.until?s.orders:ORDERS;};
 function newGame(k){
-  const B=BATTLES[k], E={b:k,turn:1,side:0,orders:ORDERS,u:[],morale:[...B.morale],losses:[0,0],over:null,n:0};
+  const B=BATTLES[k], E={b:k,turn:1,side:0,orders:ORDERS,u:[],morale:[...B.morale],losses:[0,0],over:null,n:0,size:[armySize(k,0),armySize(k,1)]};
   [B.them,B.us].forEach((l,s)=>l.forEach((line,r)=>[...line].forEach((x,c)=>{
     if(LETTERS[x]) place(E,LETTERS[x],s?0:1,cellAt(c,s?ROWS-l.length-(B.usRow||0)+r:r+(B.themRow||0)));
   })));
@@ -78,6 +80,7 @@ function newGame(k){
     if(B.weary) u.stamina-=B.weary[u.c];
     if(B.weakWings===u.c&&u.t!=='general'&&(col(u.p)<2||col(u.p)>6)) u.morale=u.max.morale-=25;
   }
+  E.full=[0,1].map(c=>armyForce(E,c).worth);
   E.orders=ordersFor(E);
   return E;
 }
@@ -87,8 +90,22 @@ function newGame(k){
 const NUMBERS=['men','armour','kit','morale','stamina'];
 function place(E,t,c,p){
   const max={}; for(const n of NUMBERS) max[n]=BATTLES[E.b].quality?.[c]?.[t]?.[n]??TYPES[t][n];
-  const u={id:E.n++,t,c,p,...max,max,xp:0,face:c?270:90,m:0,a:0,o:0,r:0,s:0,h:0,w:0};E.u.push(u);return u;
+  max.men=Math.round(max.men*sizeOf(E,t,c)/10)*10||max.men;
+  const u={id:E.n++,t,c,p,...max,max,xp:0,face:c?270:90,m:0,a:0,o:0,r:0,s:0,h:0,w:0};E.u.push(u);
+  for(let n=BATTLES[E.b].veterans?.[c]?.[t]||0;n--;) promote(u);
+  return u;
 }
+/* how many real men one man of TYPES stands for, so that each army is as large as it was. Elephants, chariots and generals are counted one by one */
+const COUNTED=['elephant','chariot','general'], sizeOf=(E,t,c)=>COUNTED.includes(t)?1:E.size?.[c]??1;
+function armySize(k,c){
+  const B=BATTLES[k], all=[...(c?B.them:B.us).join('')].filter(x=>LETTERS[x]).map(x=>LETTERS[x]).concat((B.hidden||[]).filter(h=>h[1]===c).map(h=>h[0]),(B.reinforcements||[]).filter(r=>r.c===c).flatMap(r=>r.u.map(u=>u[0])));
+  const sum=f=>all.filter(f).reduce((n,t)=>n+TYPES[t].men,0);
+  return B.men?(B.men[c]-sum(t=>COUNTED.includes(t)))/sum(t=>!COUNTED.includes(t)):1;
+}
+/* what a unit is worth, in ordinary foot soldiers: its men, times what weapons, armour, courage and chevrons add. A horseman counts for two */
+const WEIGHT={elephant:50,chariot:20};
+const worth=u=>u.men*Math.max(1,(u.kit+u.armour+Math.min(u.morale,100))/150*(1+.15*u.xp)*(WEIGHT[u.t]||(TYPES[u.t].mounted?2:1)));
+const armyForce=(E,c)=>E.u.filter(u=>u.c===c).reduce((a,u)=>({men:a.men+u.men,worth:a.worth+worth(u)}),{men:0,worth:0});
 const ground=(E,i)=>BATTLES[E.b].map[row(i)][col(i)];
 const level=(E,i)=>LEVEL[ground(E,i)]||0, inWood=(E,i)=>WOODS.includes(ground(E,i));
 const unitAt=(E,i)=>E.u.find(u=>u.p===i);
@@ -195,6 +212,11 @@ function blow(E,u,v,o={}){
   for(const [t,n] of match(u,v,side,shot)) add(t,n);
   if(side==='side') add('From the side',25); if(side==='rear') add('From behind',60);
   if(surprise) add('Ambush',25);
+  /* the larger army stands deeper: more men behind each man who fights */
+  if(!COUNTED.includes(u.t)&&!COUNTED.includes(v.t)){
+    const n=Math.max(-DEEPER,Math.min(DEEPER,Math.round(DEEP*Math.log2(u.max.men/TYPES[u.t].men/(v.max.men/TYPES[v.t].men)))));
+    if(Math.abs(n)>1) add(n>0?'Deeper ranks':'Thinner ranks',n);
+  }
   let charge=0;
   if(!shot){
     if(!o.back){
@@ -222,7 +244,7 @@ function blow(E,u,v,o={}){
   const tired=fatigue(u); if(tired>1) add(tired===3?'Exhausted':'Tired',tired===3?-40:-20);
   const ready=o.back==='front'&&TYPES[v.t].mounted&&['spear','pike'].includes(T.weapon); /* horses that come at the points are hit first */
   if(o.back&&!ready) add(o.back==='side'?'Struck from the side':'Striking back',o.back==='side'?-50:-30);
-  const base=Math.round(u.kit*.36*(shot?T.shoot:T.melee||1)*(.4+.6*u.men/TYPES[u.t].men));
+  const base=Math.round(u.kit*.36*(shot?T.shoot:T.melee||1)*(.4+.6*u.men/u.max.men));
   const power=Math.max(1,Math.round(base*Math.max(.2,1+mods.reduce((a,x)=>a+x[1],0)/100))), stopped=Math.round(v.armour*.5);
   const share=power*(100-stopped)/1e4, men=Math.min(v.men,Math.max(1,Math.round(v.max.men*share)));
   const morale=Math.round((share*80+(side==='rear'?20:side==='side'?8:0)+(surprise?12:0)+charge/5)*(besideGeneral(E,v)?.7:1)*(1-steady(v)));
@@ -355,7 +377,7 @@ function endTurn(E){
   E.orders=ordersFor(E); for(const u of E.u) if(u.c===E.side) {u.m=u.a=u.o=u.h=0;u.s=Math.max(0,u.s-1);}
   for(const R of B.reinforcements||[]) if(R.turn===E.turn&&R.c===E.side){
     for(const [t,co,ra] of R.u){let p=cellAt(co,ra); if(unitAt(E,p)) p=neighbours(p).find(j=>!unitAt(E,j))??-1; if(p>=0) place(E,t,R.c,p);}
-    ev.reinforcements=R.text;
+    ev.reinforcements=R.text; E.full[R.c]=Math.max(E.full[R.c],armyForce(E,R.c).worth);
   }
   const D=B.defect;
   if(D&&D.turn===E.turn&&D.c!==E.side){
