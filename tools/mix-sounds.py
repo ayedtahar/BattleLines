@@ -1,7 +1,7 @@
 """Builds js/sound-data.js by layering real recordings into sound scenes.
 
     npm pack game-sound-effects      (997 recordings, all CC0) and unpack it
-    npm pack sfxbrew                 (for its CC0 sword recording) and unpack it elsewhere
+    npm pack sfxbrew                 (for its CC0 recordings: swords, arrow hits, staff) and unpack it elsewhere
     python3 tools/mix-sounds.py game-sound-effects/public/sounds sfxbrew/samples
 
 Needs numpy and ffmpeg.
@@ -124,13 +124,36 @@ for take, hits in enumerate([[(0, 0, 1)], [(2, 0, 1), (5, .34, .8)], [(7, 0, 1),
     for i, t, v in hits: s.add(sword(i), t, v, rng.uniform(-.25, .25))
     y = s.y * .89 / np.abs(s.y).max(); y[-2000:] *= np.linspace(1, 0, 2000)[:, None]; out[f'weapons{take}'] = y
 
+# a volley: real arrows leaving real bows, one after the other, then hitting. In the recording each shot is the string, then the arrow flying past.
+SHOTS = [(.63, 1.06), (2.23, 2.64), (2.74, 3.15), (3.25, 3.66)]
+def shot(i, a=0.): return cut(load(O + 'arrow-2'), SHOTS[i % 4][0] + a, SHOTS[i % 4][1], .008)
+def hit(i): return cut(load('arrow', SWORDS), (1.64, 2.44, 3.24)[i % 3], (1.64, 2.44, 3.24)[i % 3] + .2, .004)
+def swing(i): return cut(load('whoosh-cuts', SWORDS), 1.2 + .6 * (i % 6), 1.4 + .6 * (i % 6), .02)   # a staff turning in the air
+side = lambda: rng.uniform(-.7, .7)
+def clean(s, peak=.89): y = s.y * peak / np.abs(s.y).max(); y[-4000:] *= np.linspace(1, 0, 4000)[:, None]; return y
+for take, order in enumerate([[1, 2, 3, 0, 1, 3, 2], [2, 0, 1, 3, 2, 1, 3]], 1):
+    s = Scene(1.35)
+    for n, i in enumerate(order): s.add(pitch(shot(i), rng.uniform(.88, 1.1)), n * .085 + rng.uniform(0, .04), 1 if n == 0 else rng.uniform(.45, .8), side())
+    for n in range(4): s.add(pitch(hit(n + take), rng.uniform(1, 1.3)), .62 + n * .11 + rng.uniform(0, .05), rng.uniform(.25, .45), side())
+    out[f'arrows{take}'] = clean(s)
+# slings: the straps turn faster and faster, then the stones fly off and hit. Pitched up: a phone cannot play the deepest sounds
+s = Scene(1.65)
+for n, t in enumerate((0, .25, .46, .63)):
+    for who in range(3): s.add(pitch(swing(n + 2 * who), 1.7 + .17 * n + rng.uniform(-.1, .1)), t + who * .03, (.4 + .12 * n), (who - 1) * .6)
+for n in range(4): s.add(pitch(shot(n, .17), rng.uniform(1.1, 1.35)), .76 + n * .06, rng.uniform(.6, 1), side()); s.add(pitch(load(five('impactPlank_medium')[n]), rng.uniform(1.1, 1.4)), 1.1 + n * .07, rng.uniform(.3, .5), side())
+out['slings'] = clean(s)
+# javelins: thrown by hand, so no string: a heavier flight, then the point in a shield
+s = Scene(1.15)
+for n in range(5): s.add(pitch(swing(n), 1.5), n * .1, .5, side()); s.add(pitch(shot(n, .14), rng.uniform(.65, .8)), .04 + n * .1, rng.uniform(.6, 1), side()); s.add(pitch(hit(n), rng.uniform(.9, 1.1)), .38 + n * .1, rng.uniform(.4, .7), side())
+out['javelins'] = clean(s)
+
 # the game uses only these; add a name here, and a play() call in js/game.js, to bring another scene back
-USED = ('march', 'gallop1', 'gallop2', 'line', 'weapons1', 'weapons2', 'weapons3')
+USED = ('march', 'gallop1', 'gallop2', 'line', 'weapons1', 'weapons2', 'weapons3', 'arrows1', 'arrows2', 'slings', 'javelins')
 data = {}
 for name in USED:
     y = out[name]
     with tempfile.TemporaryDirectory() as d:
-        rate = {'ambience': '56k', 'weapons': '128k'}.get(name.rstrip('123'), '80k')
+        rate = {'ambience': '56k', 'weapons': '128k', 'arrows': '96k', 'slings': '96k', 'javelins': '96k'}.get(name.rstrip('123'), '80k')
         subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-b:a',rate,'-map_metadata','-1',f'{d}/x.mp3'],input=y.astype(np.float32).tobytes(),check=True)
         data[name] = base64.b64encode(open(f'{d}/x.mp3','rb').read()).decode()
     print(f'{name:15} {len(y)/SR:4.1f}s  level {20*np.log10(np.sqrt((y**2).mean())):6.1f} dB  {len(data[name])//1024} KB')

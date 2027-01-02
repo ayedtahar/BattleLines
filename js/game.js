@@ -219,7 +219,7 @@ function log(t){logLines.unshift(t);logLines.length=Math.min(logLines.length,12)
 function remember(){undoStack.push(JSON.stringify(E));}
 async function announce(t,ms=1300){const a=$('banner');a.textContent=t;a.classList.add('shown');await wait(ms);a.classList.remove('shown');}
 function showFight(e){
-  if(!e.shot) play('weapons');
+  play(e.shot?shotSound(e.nu):'weapons');
   lastFight=e; log(describe(e)); 
   e.hits.forEach(loss);
   const w=e.promoted!==undefined&&unitById(e.promoted);
@@ -244,6 +244,7 @@ function strike(){
   const u=unitById(selected), v=unitById(target); if(!humanTurn()||!u||!v) return;
   undoStack=[]; const e=attack(E,u,v); target=null; selected=!E.over&&u.a===2&&reachable(E,u).size?u.id:null; showFight(e); if(E.over) finish();
 }
+const shotSound=t=>({sling:'slings',javelin:'javelins'})[TYPES[t].weapon]||'arrows';
 const moveSound=u=>play(TYPES[u.t].mounted||u.t==='general'?'gallop':'march');
 function finish(){announce(E.over.g<0?'Night falls':E.over.cause==='general'?`${BATTLES[E.b].leaders[1-E.over.g]} ${E.over.fled?'flees':'falls'}! The battle is over`:`${BATTLES[E.b].peoples[1-E.over.g]}: the army breaks`,1800);}
 async function passTurn(){
