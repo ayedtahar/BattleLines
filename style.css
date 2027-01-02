@@ -18,7 +18,7 @@ nav{display:flex;gap:8px;margin-left:auto}
 .options{display:grid;gap:8px}.sides{grid-template-columns:1fr 1fr}.sides>:last-child{grid-column:1/-1}.options .battle b{font-size:20px}aside h2:focus{outline:none}
 .steps{position:sticky;bottom:-2px;margin-top:auto;display:grid;grid-template-columns:1fr 1.5fr;gap:8px;align-items:center;padding:10px 0 4px;background:var(--bg);z-index:2}.steps button{min-height:54px;font-size:20px}.steps p{display:grid;line-height:1.15;color:var(--ink)}.steps p span{font-size:15px;color:var(--soft)}
 .chosen{display:grid;grid-template-columns:62px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:0 8px;height:100%}.chosen .thumb{width:62px;grid-row:1/4;align-self:center}.chosen .edge{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;margin-top:3px;color:var(--ink);overflow:visible}.edge b{font-weight:600;color:#a9d88a}.edge span+span b{color:#ff9d8a}
-.chosen h3{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chosen .stripes{height:17px;width:13px;vertical-align:-3px;margin-right:5px}
+.chosen h3{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chosen h3.long{font-size:13px;line-height:17.600px}.chosen .stripes{height:17px;width:13px;vertical-align:-3px;margin-right:5px}
 .chosen p{font-size:14px;line-height:1.25;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chosen .bars{grid-column:auto;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0;align-self:end;line-height:1.15}.chosen .bars li{display:grid;grid-template-columns:none;gap:1px;font-size:13px}.chosen .bars li>:last-child{order:-1;text-align:left;font-size:16px;font-weight:600}.chosen .bars li>i{order:1;height:6px}
 .hint{height:100%;display:grid;align-content:center;gap:2px}.hint b{font-size:19px;color:var(--gold)}.hint p{font-size:16px;line-height:1.25;color:var(--soft);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -34,7 +34,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;
 .unit{transition:transform .38s ease;cursor:pointer}.unit.spent{opacity:.62}.unit .ring{display:none}
 .gone{opacity:0;transition:opacity 1.6s ease-in,transform 1.6s ease-in!important;pointer-events:none}
 /* the film: a wide picture between two black bars, as in a cinema. The buttons stand in the lower one */
-#reel,#pill,#zoom{display:none}#big{position:absolute;right:4px;top:4px;padding:0;width:40px;min-height:40px;background:#350a0dbb;z-index:1}.menu #big,.over #big,.tale #big{display:none}#big[aria-pressed=true] .off,#big[aria-pressed=false] .on{display:none}
+#reel,#zoom{display:none}#big{position:absolute;right:4px;top:4px;padding:0;width:40px;min-height:40px;background:#350a0dbb;z-index:1}.menu #big,.over #big,.tale #big{display:none}#big[aria-pressed=true] .off,#big[aria-pressed=false] .on{display:none}
 .tale,.tale main{background:#000}.tale header{display:none}.tale main{position:fixed;inset:0;max-width:none;padding:0;gap:0;display:grid;grid-template:minmax(52px,1fr) auto minmax(86px,1fr)/100%}.tale #table{display:contents}
 .tale #reel{display:flex;align-items:start;justify-content:space-between;padding:4px 8px 4px 16px;color:#d9cdb4}#reel span{padding-top:10px}#reel button{flex:none;border:0;font-size:22px;width:44px;padding:0}
 .tale #picture{--high:min(93.4vw,100vh - 170px);height:var(--high);overflow:hidden;background:radial-gradient(#0000 35%,#000a) var(--ground);animation:opening 1s cubic-bezier(.3,0,.2,1)}@supports(height:1svh){.tale #picture{--high:min(93.4vw,100svh - 170px)}}@keyframes opening{from{clip-path:inset(50% 0)}to{clip-path:inset(0)}}
@@ -48,11 +48,15 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;
 /* a phone held sideways: the buttons of the film go to the right */
 @media(max-height:500px) and (min-aspect-ratio:1/1){.tale main{grid-template:26px minmax(0,1fr) 26px/minmax(0,1fr) 150px}.tale #reel{grid-area:1/2/3/3;padding:4px 4px 0 10px;font-size:14px}.tale #picture{grid-area:2/1/3/2;height:auto}#story{font-size:25px}
   .tale #panel{grid-area:1/2/4/3;width:150px;margin:0;padding:0 10px 10px}.film{grid-template-columns:1fr}.film .gold{order:-1}#pen{right:56px;bottom:182px;width:118px;height:68px}}
-/* the map in full screen */
-.big header{display:none}.big main{position:fixed;inset:0;max-width:none;padding:0;gap:0;display:flex;flex-direction:column;background:var(--bg)}.big #table{flex:1}.big #picture{overflow:hidden;display:block;background:#2f1a0a}.big #board{position:absolute;left:0;top:0;max-width:none!important;max-height:none!important;touch-action:none;cursor:grab}.big #board.glide{transition:transform .35s}
-.big #panel{flex:none;padding:6px 10px 8px;gap:6px}.big #panel>:not(.actions):not(#unit){display:none}.big #big{top:8px;right:8px;width:44px;min-height:44px}.big #zoom{display:grid;gap:6px;position:absolute;right:8px;bottom:8px;z-index:1}#zoom button{width:44px;padding:0;font-size:24px;background:#350a0dcc}
-.big #pill{display:flex;flex-wrap:wrap;gap:0 12px;position:absolute;left:8px;top:8px;max-width:calc(100% - 70px);padding:4px 10px;border-radius:6px;background:#350a0dcc;font-size:15px;line-height:1.3;pointer-events:none;z-index:1}#pill b{color:var(--gold)}
-@media(min-aspect-ratio:1/1){.big main{flex-direction:row}.big #panel{width:360px;overflow-y:auto;gap:12px;padding:10px 12px}.big .chosen .edge{font-size:13px;gap:4px}.big #panel>.turn{display:flex!important}.big #panel>p,.big #panel>.brief,.big #panel>.combat{display:grid!important}}
+/* full screen: the map takes all the room that is left by what the small view shows too. The panel scrolls when its text is long */
+.big{position:fixed;inset:0;display:grid;grid-template:auto minmax(0,1fr) 212px/100%;background:var(--bg)}.big main{display:contents}.big h1,.big .turn{display:none}
+.big header{padding:4px 10px 6px;gap:2px 10px;justify-content:space-between;align-content:start}.big #turn{display:flex}.big #turn h2{font-size:18px;white-space:nowrap}.big #turn small,.big #turn .left{font-size:15px}.big nav{gap:5px}.big nav button{min-height:36px;padding:3px 8px;font-size:15px}
+.big header #armies{order:3;flex:1 0 100%;max-width:none;margin:0}.big .side{gap:2px}.big .side b{font-size:15px;line-height:1.15}.big .side small{font-size:13px;line-height:1.15}.big .squares i{height:9px}
+.big #picture{overflow:hidden;display:block;background:#2f1a0a}.big #board{position:absolute;left:0;top:0;max-width:none!important;max-height:none!important;touch-action:none;cursor:grab}.big #board.glide{transition:transform .35s}
+.big #panel{padding:0 10px 8px;gap:6px;overflow-y:auto;overscroll-behavior:contain;align-content:start}.big .actions{position:sticky;top:0;padding:6px 0 2px;background:var(--bg);z-index:1}.big .chosen .edge{font-size:13px;gap:4px}
+.big #panel>p{font-size:15.500px;line-height:1.25}.big #big{top:8px;right:8px;width:44px;min-height:44px}.big #zoom{display:grid;gap:6px;position:absolute;right:8px;bottom:8px;z-index:1}#zoom button{width:44px;padding:0;font-size:24px;background:#350a0dcc}
+@media(min-height:740px){.big{grid-template-rows:auto minmax(0,1fr) 250px}}
+@media(min-aspect-ratio:1/1){.big{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 360px}.big #table{grid-area:1/1/3/2}.big header{grid-area:1/2}.big #panel{grid-area:2/2}}
 .unit.ready .ring{display:block;stroke-opacity:.75}.unit.selected .ring{display:block;stroke:#fff;stroke-width:5}
 .unit.target .ring{display:block;stroke:#ff4b2e;stroke-width:4;stroke-dasharray:9 5}.unit.aimed .ring{stroke-dasharray:none;stroke-width:6}
 .shake{animation:shake .32s}@keyframes shake{25%{translate:-6px 2px}60%{translate:6px -2px}}

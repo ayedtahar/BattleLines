@@ -71,7 +71,8 @@ function render(){
   $('panel').innerHTML=menu?menuView():tale?taleView():E.over?endView():turnView(u);
   $('story').hidden=!tale; $('pen').hidden=!tale||tale.n>0;
   if(tale){$('story').textContent=HISTORY[E.b][tale.n][0];$('reel').firstChild.textContent=`${B.name}, ${B.date} · ${tale.n+1} / ${HISTORY[E.b].length}`;}
-  $('pill').innerHTML=big?`<b>Turn ${E.turn}</b>${both().map(c=>`<span>${B.peoples[c]} ${E.morale[c]}/${E.heart[c]}</span>`).join('')}`:'';
+  /* a new choice shows the top of the panel again, which scrolls in full screen */
+  const shown=[selected,target].join(); if(shown!==$('panel').dataset.shown){$('panel').dataset.shown=shown;$('panel').scrollTop=0;}
   $('start').hidden=!handover; $('start').textContent=`▶ ${B.leaders[E.side]} is ready`;
   save();
 }
@@ -121,7 +122,7 @@ function unitStrip(u){
   }
   if(u){
     const T=TYPES[u.t], about=[`moves ${pace(E,u)}`,T.range&&`shoots ${T.range}`,T.charge&&`charge +${T.charge}%`,breath(u),u.c===E.side&&canPlay&&!visible(E,u,1-u.c)&&'hidden'].filter(Boolean).join(' · ');
-    return `<div class="chosen">${thumb(u.t,u.c)}<h3>${stripes(u)}${unitName(u.t,u.c)}</h3><p>${about}</p>${bars(u)}${edge(u.t)}</div>`;
+    return `<div class="chosen">${thumb(u.t,u.c)}<h3${unitName(u.t,u.c).length>24?' class="long"':''}>${stripes(u)}${unitName(u.t,u.c)}</h3><p>${about}</p>${bars(u)}${edge(u.t)}</div>`;
   }
   if(!canPlay) return `<div class="hint"><b>${B.leaders[E.side]} is moving his army…</b><p>${logLines[0]||''}</p></div>`;
   return `<div class="hint"><b>${twoPlayers?`${B.leaders[E.side]} to play`:'Your turn'}</b><p>Each unit can move, then attack, once per turn. Gold ring: still ready.</p></div>`;
