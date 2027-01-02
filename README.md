@@ -43,7 +43,7 @@ The Muslim commanders are shown by their standard, never as a person.
 
 ## How to play
 
-1. Choose a battle in the list, your side, and the difficulty. Then tap the big "Play" button on the board.
+1. Choose a battle, then your side, then the difficulty. "Next" and "Back" take you from one screen to the other. Then tap "Start".
 2. Your army is at the bottom. Tap one of your units.
 3. Tap a light cell to move, or an enemy ringed in red to attack. The game shows the exact result under the "Attack" button.
 4. Each unit can move once, then attack once, every turn. A gold ring means that it can still do something. Then tap "End turn". The buttons are right under the board.
@@ -52,7 +52,7 @@ There is no luck: no dice, no draws. The same attack always gives the same resul
 
 - **Men**, **armour**, **weapons**, **morale** and **stamina**. Every attack wears them down, on both sides.
 - **A charge bonus**, for those who attack at a run.
-- **Strengths and weaknesses**. Spears stop horses from the front. To break them with cavalry, pin them first, then ride round. Axes break heavy armour. Javelins bring down elephants.
+- **Strengths and weaknesses**. They are written in one line under the numbers of the unit you tap. Spears stop horses from the front. To break them with cavalry, pin them first, then ride round. Axes break heavy armour. Javelins bring down elephants.
 - **Experience**. A unit that wins a fight earns a chevron: more morale, more stamina, and it holds on longer when few men are left.
 - **Range**. Longbows shoot the furthest, then bows, crossbows and slings, then javelins. A dashed red line shows how far a unit shoots. Horse archers and light horse shoot, then ride away.
 

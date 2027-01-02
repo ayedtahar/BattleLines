@@ -44,6 +44,18 @@ const ADVICE={sword:['spears and pikes, once past the points','pikes from the fr
   sling:['troops with little armour, even far away','heavy armour, any close fight'],
   bow:['troops with little armour','heavy armour, any close fight'],longbow:['almost everyone at a distance','cavalry that reaches them'],crossbow:['heavy armour','cavalry, any close fight'],
   lance:['archers, and anyone from the side or behind','spears and pikes from the front, woods, stakes'],tusks:['cavalry, whose horses are afraid, and infantry','javelins'],blades:['infantry in the open','javelins, rough ground']};
+/* the same for each kind of unit, in a few words: [strong against, weak against]. tests/rules.js checks them against match() */
+const EDGE={
+  legion:['spearmen','pikes in front, flank and rear'],punic:['spearmen','pikes in front, flank and rear'],warrior:['spearmen, when charging','arrows, pikes in front'],
+  hoplite:['cavalry in front','cavalry on flank and rear'],spearman:['cavalry in front','swords, flank and rear'],foot:['cavalry in front','swords, flank and rear'],militia:['cavalry in front','arrows, swords'],
+  phalanx:['everyone in front','flank, rear, rough ground'],wall:['heavy armour, arrows','crossbows, flank and rear'],manatarms:['heavy armour, arrows','crossbows, mud and hills'],
+  persian:['light troops, from afar','cavalry, heavy armour'],archer:['light troops, from afar','cavalry, heavy armour'],slinger:['light troops, from afar','cavalry, heavy armour'],
+  longbow:['light troops, from very far','cavalry up close'],crossbow:['heavy armour, from afar','cavalry up close'],velite:['elephants, chariots','cavalry up close'],
+  cavalry:['archers, flank and rear','spears, pikes in front'],rider:['archers, flank and rear','spears, pikes in front'],companion:['archers, flank and rear','spears, pikes in front'],
+  knight:['archers, flank and rear','spears in front, crossbows'],cataphract:['archers, flank and rear','spears in front, crossbows'],mamluk:['archers, flank and rear','spears in front, crossbows'],
+  lighthorse:['elephants, chariots','arrows, spears in front'],horsebow:['light troops, from afar','arrows, spears in front'],
+  elephant:['cavalry, infantry','javelins'],chariot:['a charge on flat ground','javelins, spears in front'],general:['helping units beside him','standing alone'],
+};
 /* share of its men below which a unit runs, morale lost at once that drives it back */
 const TOO_FEW=.25, SHOCK=30;
 /* each fight a unit wins gives it a chevron, up to CHEVRONS. Each chevron: BONUS more morale and stamina, STEADY less morale lost
