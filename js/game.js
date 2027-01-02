@@ -322,25 +322,14 @@ const ACTIONS={
 };
 function openMenu(){gameId++;tale=null;busy=handover=false;menu=true;page=0;selected=target=lastFight=null;undoStack=[];choice=E.b;E=fresh(choice);logLines=[];build();render();}
 
-/* ---- the papyrus: each stroke is [path, width of the nib, time]. The nib is held at a slant, as scribes did, so a stroke is thick one way and thin the other ---- */
+/* ---- the arrow that points to Next: each stroke is [path, width of the nib, time]. The nib is held at a slant, as scribes did, so a stroke is thick one way and thin the other ---- */
 const STROKES=[
-  ['M30 30l4-3 4 4-1 17 4 3',5,.16],['M37 33q7-7 11-3l-1 18 4 3',5,.2],['M58 40l10-6q0-6-5-5-7 4-6 13 1 8 6 8 4-1 7-5',5,.28],['M74 30l5 0 9 19 5 1',5,.16],['M91 30q-9 8-15 20',3,.14],['M102 21l-2 24q1 6 9 3',5,.18],['M95 30l14-2',4,.1], /* next */
-  ['M28 60q22-6 44-1t40-4',2.500,.22],['M34 64q30-4 52-1',1.200,.14], /* two lines under the word */
-  ['M17 77C45 68 84 70 104 84',1,.2], /* a first try, too light */
-  ['M16 80C40 70 78 70 99 84C118 98 110 116 96 108S104 84 122 104Q131 117 134 142',5,.75],['M20 83C44 73 76 74 97 88',2.500,.25], /* the shaft, then once more */
-  ['M134 143Q125 137 117 125',5,.16],['M135 143Q140 132 149 122',5,.16],['M120 131Q127 138 134 145',3,.1],['M147 128Q140 136 135 145',3,.1], /* the head */
-  ['M17 80l-8-9',3.500,.07],['M23 78l-8-9',3.500,.07],['M29 76l-8-9',3.500,.07],['M17 81l-5 9',3.500,.07],['M23 79l-5 9',3.500,.07],['M29 77l-5 9',3.500,.07], /* the feathers */
-  ['M40 100l0 18',3.500,.08],['M32 107l16-1',3.500,.08],['M60 98q-9 6 0 11t-2 11',3,.16],['M76 104l3 3',4.500,.05],['M84 104l3 3',4.500,.05],['M80 112l3 3',4.500,.05], /* signs in the margin */
+  ['M16 20C40 10 78 10 99 24C118 38 110 56 96 48S104 24 122 44Q131 57 134 82',5,.75],['M20 23C44 13 76 14 97 28',2.500,.25], /* the shaft, then once more */
+  ['M134 83Q125 77 117 65',5,.16],['M135 83Q140 72 149 62',5,.16],['M120 71Q127 78 134 85',3,.1],['M147 68Q140 76 135 85',3,.1], /* the head */
+  ['M17 20l-8-9',3.500,.07],['M23 18l-8-9',3.500,.07],['M29 16l-8-9',3.500,.07],['M17 21l-5 9',3.500,.07],['M23 19l-5 9',3.500,.07],['M29 17l-5 9',3.500,.07], /* the feathers */
 ];
-(()=>{
-  const any=seeded(77), n=(a,b)=>a+(b-a)*any(), edge=[]; /* a torn sheet */
-  for(let x=6;x<154;x+=n(5,11)) edge.push([x,n(5,10)]); for(let y=8;y<138;y+=n(5,10)) edge.push([n(152,158),y]); for(let x=154;x>8;x-=n(4,9)) edge.push([x,n(138,147)]); for(let y=138;y>10;y-=n(5,10)) edge.push([n(3,8),y]);
-  const sheet='M'+edge.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z'; let t=1.1;
-  const fibres=[...Array(46)].map((_,i)=>{const y=6+i*3;return `<path d="M4 ${y+n(-1,1)}Q80 ${y+n(-2,2)} 158 ${y+n(-1,1)}" stroke="${any()<.5?'#fff3cf':'#7d5620'}" stroke-opacity="${n(.1,.34).toFixed(2)}" stroke-width="${n(.5,1.500).toFixed(1)}"/>`;}).join('')+[...Array(30)].map((_,i)=>`<path d="M${6+i*5+n(-1,1)} 4V148" stroke="#7d5620" stroke-opacity="${n(.04,.17).toFixed(2)}" stroke-width="1"/>`).join('');
-  const ink=STROKES.map(([d,nib,time],k)=>{const copies=Math.max(1,Math.round(nib/.8)), g=`<g style="--d:${t.toFixed(2)}s;--t:${time}s"${nib===1?' opacity=".45"':''}>${[...Array(copies)].map((_,i)=>{const o=i*.8-nib/2;return `<path pathLength="1" d="${d}" transform="translate(${(o*.77).toFixed(2)} ${(-o*.64).toFixed(2)})"/>`;}).join('')}</g>`;t+=time+(k===6||k===8||k===9?.22:.05);return g;}).join('');
-  const blots=[[66,86,1.800],[70,90,.9],[112,62,1.300],[140,36,2.200],[144,41,1],[98,128,1.400]].map(([x,y,r],i)=>`<circle class="blot" cx="${x}" cy="${y}" r="${r}" fill="#2b1507" style="--d:${(1.6+i*.5).toFixed(1)}s"/>`).join('');
-  $('pen').innerHTML=`<svg viewBox="0 0 162 152"><defs><clipPath id="torn"><path d="${sheet}"/></clipPath><radialGradient id="old" r=".72"><stop offset=".45" stop-color="#ecd7a0"/><stop offset=".8" stop-color="#d5b473"/><stop offset="1" stop-color="#94662c"/></radialGradient></defs>
-    <path d="${sheet}" fill="url(#old)"/><g clip-path="url(#torn)" fill="none">${fibres}<ellipse cx="128" cy="26" rx="26" ry="17" fill="#8a5a20" fill-opacity=".16"/><ellipse cx="22" cy="130" rx="24" ry="15" fill="#8a5a20" fill-opacity=".2"/><path d="${sheet}" stroke="#4f2f0e" stroke-opacity=".55" stroke-width="3.500"/></g><g class="ink">${ink}</g>${blots}</svg>`;
+(()=>{let t=.9;
+  $('pen').innerHTML=`<svg viewBox="0 0 156 90">${STROKES.map(([d,nib,time])=>{const g=`<g style="--d:${t.toFixed(2)}s;--t:${time}s">${[...Array(Math.round(nib/.8))].map((_,i)=>{const o=i*.8-nib/2;return `<path pathLength="1" d="${d}" transform="translate(${(o*.77).toFixed(2)} ${(-o*.64).toFixed(2)})"/>`;}).join('')}</g>`;t+=time+.06;return g;}).join('')}</svg>`;
 })();
 
 /* ---- events ---- */
