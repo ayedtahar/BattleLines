@@ -330,11 +330,17 @@ const STROKES=[['M34 14C80 8 128 26 134 82',5,.8],['M117 66Q126 75 134 84Q140 73
 
 /* ---- events ---- */
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){const {a,v}=b.dataset;ACTIONS[a](v);$('panel').querySelector(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`)?.focus({preventScroll:true});}});
-$('board').addEventListener('click',e=>{
-  if(dragged) return;
+function touchMap(e){
   const q=$('board').getBoundingClientRect(), k=Math.min(q.width/VB[2],q.height/VB[3]), p={x:(e.clientX-q.left-q.width/2)/k+VB[0]+VB[2]/2,y:(e.clientY-q.top-q.height/2)/k+VB[1]+VB[3]/2}; let m=-1,d=R*R;
   for(let i=0;i<CELLS;i++){const [x,y]=xy(i),q=(x-p.x)**2+(y-p.y)**2;if(q<d){d=q;m=i;}} if(m>=0) tapCell(m);
+}
+/* a phone forgets a click that comes right after a drag, so a finger counts as soon as it is lifted, and its click is then ignored */
+let lifted=-1e9;
+$('board').addEventListener('pointerup',e=>{
+  const f=fingers.get(e.pointerId); if(e.pointerType!=='touch'||!f||dragged||fingers.size>1||document.body.className.slice(0,7)!=='playing'||Math.hypot(e.clientX-f.x0,e.clientY-f.y0)>12) return;
+  lifted=e.timeStamp; touchMap(e);
 });
+$('board').addEventListener('click',e=>{if(!dragged&&e.timeStamp-lifted>700) touchMap(e);});
 $('big').onclick=()=>{setBig(!big);render();}; $('reel-close').onclick=closeTale;
 $('zoom').addEventListener('click',e=>{if(e.target.dataset.z) zoomAt(+e.target.dataset.z);});
 addEventListener('resize',()=>fit()); document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&big){setBig(false);render();}else fit();});
