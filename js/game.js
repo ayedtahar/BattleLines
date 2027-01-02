@@ -323,11 +323,7 @@ const ACTIONS={
 function openMenu(){gameId++;tale=null;busy=handover=false;menu=true;page=0;selected=target=lastFight=null;undoStack=[];choice=E.b;E=fresh(choice);logLines=[];build();render();}
 
 /* ---- the arrow that points to Next: each stroke is [path, width of the nib, time]. The nib is held at a slant, as scribes did, so a stroke is thick one way and thin the other ---- */
-const STROKES=[
-  ['M16 20C40 10 78 10 99 24C118 38 110 56 96 48S104 24 122 44Q131 57 134 82',5,.75],['M20 23C44 13 76 14 97 28',2.500,.25], /* the shaft, then once more */
-  ['M134 83Q125 77 117 65',5,.16],['M135 83Q140 72 149 62',5,.16],['M120 71Q127 78 134 85',3,.1],['M147 68Q140 76 135 85',3,.1], /* the head */
-  ['M17 20l-8-9',3.500,.07],['M23 18l-8-9',3.500,.07],['M29 16l-8-9',3.500,.07],['M17 21l-5 9',3.500,.07],['M23 19l-5 9',3.500,.07],['M29 17l-5 9',3.500,.07], /* the feathers */
-];
+const STROKES=[['M34 14C80 8 128 26 134 82',5,.8],['M117 66Q126 75 134 84Q140 73 149 63',5,.35]]; /* the shaft, then the head */
 (()=>{let t=.9;
   $('pen').innerHTML=`<svg viewBox="0 0 156 90">${STROKES.map(([d,nib,time])=>{const g=`<g style="--d:${t.toFixed(2)}s;--t:${time}s">${[...Array(Math.round(nib/.8))].map((_,i)=>{const o=i*.8-nib/2;return `<path pathLength="1" d="${d}" transform="translate(${(o*.77).toFixed(2)} ${(-o*.64).toFixed(2)})"/>`;}).join('')}</g>`;t+=time+.06;return g;}).join('')}</svg>`;
 })();
