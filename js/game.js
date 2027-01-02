@@ -1,6 +1,6 @@
 /* Interface, turn flow, saved game. */
-const $=i=>document.getElementById(i), SAVE_KEY='battlelines-5';
-let E, selected=null, target=null, undoStack=[], logLines=[], lastFight=null, menu=true, twoPlayers=false, busy=false, gameId=0, cursor=CELLS-5, choice='marathon', handover=false, me=0, skill=1, tale=null, page=0;
+const $=i=>document.getElementById(i), SAVE_KEY='battlelines-6';
+let E, selected=null, target=null, undoStack=[], logLines=[], lastFight=null, menu=true, twoPlayers=false, busy=false, gameId=0, cursor=cellAt(6,ROWS-2), choice='marathon', handover=false, me=0, skill=1, tale=null, page=0, big=false;
 const unitById=id=>E.u.find(u=>u.id===id), humanTurn=()=>!tale&&!busy&&!handover&&!E.over&&!menu&&(twoPlayers||E.side===me);
 /* the side whose eyes the board shows, and the side on the left in every list */
 const eyes=()=>twoPlayers?menu?0:E.side:me, mine=()=>twoPlayers?0:me, both=()=>[mine(),1-mine()];
@@ -64,10 +64,13 @@ function render(){
     g.setAttribute('class','unit c'+v.c+(mine&&!able?' spent':'')+(able&&canPlay?' ready':'')+(v.id===selected?' selected':'')+(shot.includes(v.id)?' target':'')+(v.id===target?' aimed':''));
   }
   [...G.children].forEach(g=>{if(!seen.has(g.id)) g.remove();});
-  document.body.className=menu?'menu page'+page:tale?'playing tale':E.over?'over':'playing';
-  $('armies').innerHTML=menu?'':armies(); $('turn').innerHTML=menu?'':turnInfo();
+  if(big&&(menu||tale||E.over)) setBig(false);
+  document.body.className=menu?'menu page'+page:tale?'tale'+(tale.phase==='text'?' reading':''):E.over?'over':'playing'+(big?' big':'');
+  $('armies').innerHTML=menu||tale?'':armies(); $('turn').innerHTML=menu||tale?'':turnInfo();
   $('panel').innerHTML=menu?menuView():tale?taleView():E.over?endView():turnView(u);
-  $('story').hidden=!tale; if(tale){$('story').textContent=HISTORY[E.b][tale.n][0];}
+  $('story').hidden=!tale; $('pen').toggleAttribute('hidden',!tale||tale.n>0);
+  if(tale){$('story').textContent=HISTORY[E.b][tale.n][0];$('reel').firstChild.textContent=`${B.name}, ${B.date} · ${tale.n+1} / ${HISTORY[E.b].length}`;}
+  $('pill').innerHTML=big?`<b>Turn ${E.turn}</b>${both().map(c=>`<span>${B.peoples[c]} ${E.morale[c]}/${E.heart[c]}</span>`).join('')}`:'';
   $('start').hidden=!handover; $('start').textContent=`▶ ${B.leaders[E.side]} is ready`;
   save();
 }
@@ -80,7 +83,7 @@ function strength(c){
   const f=armyForce(E,c), n=step(), morale=E.heart[c], part=x=>Math.round(100*Math.max(0,Math.min(1,x)));
   const squares=[...Array(Math.ceil(Math.max(E.full[c],f.worth)/n)).keys()].map(k=>`<i style="--men:${part(f.men/n-k)}%;--worth:${part(f.worth/n-k)}%"></i>`).join('');
   const about=x=>count(Math.round(x/100)*100);
-  return `<span class="squares" role="img" aria-label="${about(f.men)} men, worth ${about(f.worth)} ordinary foot soldiers">${squares}</span><small>${tale?f.men?'still on the field':'beaten':`${about(f.men)} men · <span class="${E.morale[c]<=morale*.34?'low':''}">morale ${E.morale[c]}/${morale}</span>`}</small>`;
+  return `<span class="squares" role="img" aria-label="${about(f.men)} men, worth ${about(f.worth)} ordinary foot soldiers">${squares}</span><small>${`${about(f.men)} men · <span class="${E.morale[c]<=morale*.34?'low':''}">morale ${E.morale[c]}/${morale}</span>`}</small>`;
 }
 
 /* ---- side panel ---- */
@@ -104,7 +107,7 @@ const edge=t=>`<p class="edge"><span><b>Strong:</b> ${EDGE[t][0]}</span><span><b
 /* can this unit still move or attack this turn? */
 const ready=u=>u.c===E.side&&(reachable(E,u).size>0||targets(E,u).length>0);
 /* the turn and the units still to play: in the header on a phone, in the panel on a wide screen. Nothing is said of the computer's units: some of them are out of sight */
-const turnInfo=()=>tale?`<h2>Scene ${tale.n+1}<small> / ${HISTORY[E.b].length}</small></h2>`:`<h2>Turn ${E.turn}<small> / ${NIGHTFALL}</small></h2>${humanTurn()?`<div class="left">${E.u.filter(ready).length} ready</div>`:''}`;
+const turnInfo=()=>tale?'':`<h2>Turn ${E.turn}<small> / ${NIGHTFALL}</small></h2>${humanTurn()?`<div class="left">${E.u.filter(ready).length} ready</div>`:''}`;
 const armies=()=>`<div class="armies">${both().map(c=>`<div class="side c${c}${!menu&&!tale&&!E.over&&E.side===c?' playing':''}"><b>${BATTLES[E.b].peoples[c]}</b>${strength(c)}</div>`).join('')}</div>`;
 const stripes=u=>u.xp?`<svg class="stripes" viewBox="-8 ${-3-u.xp*7} 16 ${u.xp*7+12}" role="img" aria-label="${u.xp} chevron${u.xp>1?'s':''}">${chevrons(u.xp)}</svg>`:'';
 /* ---- the strip under the buttons: the chosen unit and its numbers, or the attack about to be made. Its height never changes, so the board never jumps ---- */
@@ -187,34 +190,54 @@ function describe(e){
   return s+'.';
 }
 
-/* ---- actions ---- */
-/* ---- what really happened, played on the board scene by scene. The player's own battle waits in tale.real ---- */
-function taleView(){
-  const H=HISTORY[E.b], last=tale.n===H.length-1;
-  return `<div class="actions"><button data-a="scene" data-v="-1" ${tale.n?'':'disabled'}>Back</button><div><button data-a="pause" ${last?'disabled':''}>${tale.auto&&!last?'Pause':'Play'}</button><button data-a="scene" data-v="1" ${last?'disabled':''}>Next</button></div><button data-a="closeTale" class="${last?'gold':''}">Close</button></div>
-  <div class="turn">${turnInfo()}</div><p class="small">A simplified picture: the map and the moves are a summary of what historians tell.</p>`;
+/* ---- full screen: the map takes all the room, and can be dragged and zoomed ---- */
+const view={z:1,x:0,y:0}, fingers=new Map(); let dragged=false;
+function fit(glide=false){
+  const b=$('board'); b.classList.toggle('glide',glide); if(!big){b.style.cssText='';return;}
+  const {clientWidth:w,clientHeight:h}=$('picture'), least=Math.min(w/VB[2],h/VB[3]), keep=(x,all,size,a,z)=>size<all-1?(all-size)/2:Math.max(all-size-z,Math.min(a,x));
+  view.z=Math.max(least,Math.min(least*4,view.z)); view.x=keep(view.x,w,VB[2]*view.z,0,60); view.y=keep(view.y,h,VB[3]*view.z,44,0);
+  b.style.width=VB[2]*view.z+'px'; b.style.height=VB[3]*view.z+'px'; b.style.transform=`translate(${view.x}px,${view.y}px)`;
 }
-/* the text of a scene goes where it hides the fewest units: above all those that act in it, and where they end up */
-function placeStory(n){
-  const box=$('story'), board=$('board').getBoundingClientRect(), scale=board.height/VB[3], half=box.offsetHeight/2/scale, side=box.offsetWidth/2/scale, centre=VB[0]+VB[2]/2;
-  const before=stage(E.b,n), after=stage(E.b,n+1), acting=new Set(HISTORY[E.b][n].slice(1).flatMap(([who])=>cast(before,who).map(u=>u.id)));
-  const units=[[before,1],[after,4]].flatMap(([X,w])=>X.u.map(u=>[...xy(u.p),acting.has(u.id)?2*w:w])).filter(([x])=>Math.abs(x-centre)<side+15);
-  const low=VB[1]+half+14, high=VB[1]+VB[3]-half-14;
-  let best=null; for(let k=0;k<=60;k++){const y=low+(high-low)*k/60, hidden=units.reduce((t,[,v,w])=>t+w*Math.max(0,Math.min(1,(half+40-Math.abs(v-6-y))/50)),0);if(!best||hidden<best.hidden) best={y,hidden};}
-  box.style.top=(board.top-$('table').getBoundingClientRect().top+(best.y-VB[1])*scale)/$('table').offsetHeight*100+'%';
+function zoomAt(k,x=$('picture').clientWidth/2,y=$('picture').clientHeight/2){const z=view.z;view.z*=k;fit();const q=view.z/z;view.x=x-(x-view.x)*q;view.y=y-(y-view.y)*q;fit();}
+/* brings a cell into view, when something happens there */
+function bring(i){
+  if(!big||i<0) return; const [a,b]=xy(i), {clientWidth:w,clientHeight:h}=$('picture'), x=(a-VB[0])*view.z+view.x, y=(b-VB[1])*view.z+view.y;
+  if(x<40||y<40||x>w-40||y>h-40){view.x+=w/2-x;view.y+=h/2-y;fit(true);}
+}
+function setBig(on){
+  if(big===on) return; big=on; $('big').setAttribute('aria-pressed',on); $('big').setAttribute('aria-label',on?'Leave full screen':'Full screen');
+  if(on){document.documentElement.requestFullscreen?.().catch(()=>{});render();
+    /* it opens as large as the height of the screen, on the player's own army */
+    const {clientWidth:w,clientHeight:h}=$('picture');view.z=Math.min(Math.max(w/VB[2],h/VB[3]),Math.min(w/VB[2],h/VB[3])*1.9);view.x=(w-VB[2]*view.z)/2;view.y=-1e6;}
+  else if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  fit();
+}
+
+/* ---- actions ---- */
+/* ---- what really happened, shown as a film. The player's own battle waits in tale.real.
+   Each scene: one sentence over the blurred field, then the sentence goes and the troops move. Nothing goes on to the next scene until the player asks ---- */
+function taleView(){
+  const last=tale.n===HISTORY[E.b].length-1;
+  return `<div class="film"><button data-a="scene" data-v="-1" ${tale.n?'':'disabled'}>‹ Back</button><button data-a="scene" data-v="0">↻ Again</button>${last?'<button class="gold" data-a="closeTale">The end</button>':`<button class="gold" data-a="scene" data-v="1">Next ›</button>`}</div>`;
 }
 async function scene(n){
-  const H=HISTORY[E.b], run=++tale.run, still=()=>tale?.run===run;
-  tale.n=n; E=stage(E.b,n); const moves=playScene(E,H[n],false); render(); placeStory(n);
-  if(moves.moved.length){play(moves.moved.some(u=>TYPES[u.t].mounted)?'gallop':'march');}
-  await wait(moves.moved.length?1500:500); if(!still()) return;
-  const {hits,lost}=playScene(E,H[n],true);
+  const run=++tale.run, text=HISTORY[E.b][n][0];
+  tale.n=n; tale.phase='text'; E=stage(E.b,n); render();
+  await wait(1400+text.length*45); if(tale?.run===run) act();
+}
+async function act(){
+  const [n,S]=[tale.n,HISTORY[E.b][tale.n]], run=++tale.run, still=()=>tale?.run===run;
+  tale.phase='show'; render(); if(S.length<2) return;
+  await wait(500); if(!still()) return;
+  const {moved}=playScene(E,S,false); render();
+  if(moved.length){play(moved.some(u=>TYPES[u.t].mounted)?'gallop':'march');await wait(1500);} if(!still()) return;
+  const {hits,lost}=playScene(E,S,true);
   /* whoever flees runs towards his own edge of the map, whoever is destroyed fades where he stands */
   for(const u of lost){const g=$('u'+u.id);if(!g) continue;const ghost=g.cloneNode(true);ghost.id='';$('effects').append(ghost);ghost.getBoundingClientRect();ghost.classList.add('gone');if(u.fled) ghost.style.transform+=` translateY(${(u.c===1)===turned?170:-170}px)`;setTimeout(()=>ghost.remove(),1700);}
-  render(); if(hits.length) play('weapons'); hits.forEach(shake); /* no numbers here: nobody knows them unit by unit */
-  if(!tale.auto||n===H.length-1) return;
-  await wait(1200+H[n][0].length*55); if(still()&&tale.auto) scene(n+1);
+  render(); if(hits.length) play(/arrow|shoot/.test(S[0])?'arrows':/javelin/.test(S[0])?'javelins':'weapons'); hits.forEach(shake); /* no numbers here: nobody knows them unit by unit */
 }
+/* asked too early, the next scene waits: the moves of this one are shown first */
+function turnScene(d){if(d>0&&tale.phase==='text'&&HISTORY[E.b][tale.n].length>1) act();else if(HISTORY[E.b][tale.n+d]) scene(tale.n+d);}
 function closeTale(){if(!tale) return;E=tale.real;tale=null;build();render();}
 function shake(id){const c=$('u'+id)?.firstElementChild;if(c){c.classList.add('shake');setTimeout(()=>c.classList.remove('shake'),340);}}
 function loss([i,n]){
@@ -226,7 +249,7 @@ function remember(){undoStack.push(JSON.stringify(E));}
 async function announce(t,ms=1300){const a=$('banner');a.textContent=t;a.classList.add('shown');await wait(ms);a.classList.remove('shown');}
 function showFight(e){
   play(e.shot?shotSound(e.nu):'weapons');
-  lastFight=e; log(describe(e)); 
+  lastFight=e; log(describe(e)); bring(e.ou);
   e.hits.forEach(loss);
   const w=e.promoted!==undefined&&unitById(e.promoted);
   if(w&&shows(w)){const [x,y]=xy(w.p),g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','promoted');g.innerHTML=`<g transform="translate(${x},${y-46}) scale(2.600)">${chevrons(1)}</g>`;$('effects').append(g);setTimeout(()=>g.remove(),1600);}
@@ -274,7 +297,7 @@ async function next(delay=550){
     const noticed=e.combat||(e.k==='line'?E.u.some(v=>v.c!==me&&visible(E,v,me)):before.has(e.u)||visible(E,unitById(e.u),me));
     if(e.combat){if(e.combat.surprise&&e.combat.v!==undefined) announce('Ambush!',900);showFight(e.combat);await wait(850);}
     else if(!noticed){await wait(40);} /* the player must not learn of moves made out of sight */
-    else{if(e.k==='line') log(`${BATTLES[E.b].leaders[1-me]} moves the whole line forward.`);if(e.k==='advance') moveSound(unitById(e.u)); else if(e.k==='line') play('line');render();await wait(260);}
+    else{if(e.k==='line') log(`${BATTLES[E.b].leaders[1-me]} moves the whole line forward.`);if(e.k==='advance') {moveSound(unitById(e.u));bring(unitById(e.u).p);} else if(e.k==='line') play('line');render();await wait(260);}
   }
   if(n!==gameId) return;
   busy=false; if(E.over){render();return finish();}
@@ -286,8 +309,8 @@ const ACTIONS={
   side:v=>{me=+v;twoPlayers=false;E=fresh(choice);build();render();}, skill:v=>{skill=+v;E=fresh(choice);render();},
   begin:()=>begin(menu?choice:E.b), nextBattle:begin, menu:openMenu, attack:strike, end:passTurn,
   undo:()=>{if(!humanTurn()||!undoStack.length) return;E=JSON.parse(undoStack.pop());selected=target=null;render();},
-  tale:()=>{selected=target=null;$('banner').classList.remove('shown');tale={real:E,n:0,auto:true,run:0};build();if(innerWidth<=900) scrollTo(0,0);scene(0);}, closeTale,
-  scene:d=>{tale.auto=false;scene(tale.n+ +d);}, pause:()=>{tale.auto=!tale.auto;if(tale.auto) scene(tale.n+1);else render();},
+  tale:()=>{selected=target=null;$('banner').classList.remove('shown');tale={real:E,n:0,run:0};build();scrollTo(0,0);scene(0);}, closeTale,
+  scene:d=>turnScene(+d),
   line:d=>{const u=unitById(selected);if(!humanTurn()||!u) return;const av=JSON.stringify(E);const b=inView();if(advanceLine(E,u,+d)){undoStack.push(av);afterMove(b);play('line');lastFight=null;}render();},
   reform:()=>{const u=unitById(selected);if(!humanTurn()||!u) return;remember();reform(E,u);selected=null;render();},
 };
@@ -296,15 +319,29 @@ function openMenu(){gameId++;tale=null;busy=handover=false;menu=true;page=0;sele
 /* ---- events ---- */
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){const {a,v}=b.dataset;ACTIONS[a](v);$('panel').querySelector(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`)?.focus({preventScroll:true});}});
 $('board').addEventListener('click',e=>{
+  if(dragged) return;
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('board').getScreenCTM().inverse()); let m=-1,d=R*R;
   for(let i=0;i<CELLS;i++){const [x,y]=xy(i),q=(x-p.x)**2+(y-p.y)**2;if(q<d){d=q;m=i;}} if(m>=0) tapCell(m);
 });
+$('big').onclick=()=>{setBig(!big);render();}; $('reel-close').onclick=closeTale;
+$('zoom').addEventListener('click',e=>{if(e.target.dataset.z) zoomAt(+e.target.dataset.z);});
+addEventListener('resize',()=>fit()); document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&big){setBig(false);render();}else fit();});
+$('picture').addEventListener('wheel',e=>{if(!big) return;e.preventDefault();const q=$('picture').getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-q.left,e.clientY-q.top);},{passive:false});
+$('board').addEventListener('pointerdown',e=>{if(!fingers.size) dragged=false;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});});
+addEventListener('pointermove',e=>{
+  const f=fingers.get(e.pointerId); if(!big||!f) return;
+  const q=$('picture').getBoundingClientRect(), other=[...fingers].find(([id])=>id!==e.pointerId)?.[1], far=()=>Math.hypot(f.x-other.x,f.y-other.y), was=other&&far();
+  const dx=e.clientX-f.x, dy=e.clientY-f.y; if(!dragged&&!other&&Math.hypot(e.clientX-f.x0,e.clientY-f.y0)<9) return;
+  dragged=true; f.x=e.clientX; f.y=e.clientY; view.x+=dx/(other?2:1); view.y+=dy/(other?2:1);
+  if(other&&was>0) zoomAt(far()/was,(f.x+other.x)/2-q.left,(f.y+other.y)/2-q.top); else fit();
+});
+for(const t of ['pointerup','pointercancel']) addEventListener(t,e=>fingers.delete(e.pointerId));
 $('board').addEventListener('keydown',e=>{
   const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(D){const j=cellAt(col(spot(cursor))+D[0],row(spot(cursor))+D[1]);if(j>=0) cursor=spot(j);$('cursor').setAttribute('points',hexa(cursor,.95));}
   else if(e.key==='Enter'||e.key===' ') tapCell(cursor); else return; e.preventDefault();
 });
-addEventListener('keydown',e=>{if(e.key==='Escape'&&tale&&!$('rules').open) closeTale();else if(e.key==='Escape'&&selected!==null&&!$('rules').open){selected=target=null;render();}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&tale&&!$('rules').open) closeTale();else if(tale&&e.key==='ArrowRight') turnScene(1);else if(tale&&e.key==='ArrowLeft') turnScene(-1);else if(e.key==='Escape'&&selected!==null&&!$('rules').open){selected=target=null;render();}});
 const showSound=()=>{$('sound').setAttribute('aria-pressed',soundOn);}; showSound();
 $('sound').onclick=()=>{setSound(!soundOn);showSound();};
 $('start').onclick=()=>{handover=false;render();announce(`${BATTLES[E.b].leaders[E.side]} to play`,900);}; $('menu-open').onclick=openMenu; $('rules-open').onclick=()=>$('rules').showModal(); $('rules-close').onclick=()=>$('rules').close();

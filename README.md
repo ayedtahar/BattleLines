@@ -47,6 +47,7 @@ The Muslim commanders are shown by their standard, never as a person.
 2. Your army is at the bottom. Tap one of your units.
 3. Tap a light cell to move, or an enemy ringed in red to attack. The game shows the exact result under the "Attack" button.
 4. Each unit can move once, then attack once, every turn. A gold ring means that it can still do something. Then tap "End turn". The buttons are right under the board.
+5. The button in the corner of the board shows it in full screen. Drag the map to move it. Pinch, or tap + and −, to zoom.
 
 There is no luck: no dice, no draws. The same attack always gives the same result. Each unit has:
 
@@ -60,7 +61,7 @@ There is no luck: no dice, no draws. The same attack always gives the same resul
 
 **The squares above the map compare the two armies.** Full squares are men. Pale squares are what weapons, armour, courage and experience add. Dark squares are lost. At Cannae, 50,000 men under Hannibal face 86,000 Romans. The larger army hits harder, so the smaller one has to be clever.
 
-A unit runs away when its morale falls to zero, or when too few men are left. The small round compass on each block shows where it looks: go round it and strike from the side or behind.
+A unit runs away when its morale falls to zero, or when too few men are left. The small round compass on each block shows where it looks: go round it and strike from the side or behind. There is free ground around the armies, so fast troops can ride round a line, except where a river, a lake or a forest really closed that side.
 
 The ground decides a lot:
 
@@ -70,7 +71,7 @@ The ground decides a lot:
 - **Sight**: woods and hills hide troops. Dark cells are places nobody on your side can see.
 - **Ambush**: a unit that starts hidden hits harder, and the enemy cannot strike back.
 
-**What really happened.** When a battle is over, tap "Watch it on the map": the real battle is played on the board, scene by scene, with a short text on the map. The moves are a summary, and the texts say when historians are not sure.
+**What really happened.** When a battle is over, tap "Watch it on the map": the real battle is shown like an old film. Each scene starts with one short sentence, then the troops move. The next scene waits until you tap "Next". The moves are a summary, and the sentences say when the story is not certain.
 
 The computer follows the same rules: it only knows what its own units can see. The difficulty only changes the morale of its army: a third less on Easy, a third more on Hard. The "Rules" button explains the rest.
 

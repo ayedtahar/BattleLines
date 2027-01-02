@@ -28,11 +28,30 @@ nav{display:flex;gap:8px;margin-left:auto}
 .squares{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:2px;max-width:182px}.squares i{height:12px;border-radius:2px;border:1px solid var(--k);--pale:color-mix(in srgb,var(--e) 42%,#e9d9b8);background:linear-gradient(90deg,var(--e) var(--men),var(--pale) 0 var(--worth),#1d0506 0)}
 .side small{font-size:14px;color:var(--soft)}.side .low{color:#ff9d8a}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:16px 20px;width:100%;max-width:1360px;margin:0 auto}
-#table{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
+#table{min-height:0;display:grid}#picture{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
 #board{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #board:focus{outline:none}#cursor{display:none}#board:focus-visible #cursor{display:block}
 .unit{transition:transform .38s ease;cursor:pointer}.unit.spent{opacity:.62}.unit .ring{display:none}
-.tale .unit{transition-duration:1.4s;cursor:default}.gone{opacity:0;transition:opacity 1.6s ease-in,transform 1.6s ease-in!important;pointer-events:none}#story{position:absolute;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(84%,520px);margin:0;padding:8px 14px;font-size:19px;line-height:1.25;text-align:center;text-wrap:balance;background:#350a0deb;border:1px solid var(--gold);border-radius:8px;pointer-events:none;z-index:1}
+.gone{opacity:0;transition:opacity 1.6s ease-in,transform 1.6s ease-in!important;pointer-events:none}
+/* the film: everything black, a strip of film above and below the picture */
+#reel,.strip,#pill,#zoom{display:none}#big{position:absolute;right:4px;top:4px;padding:0;width:40px;min-height:40px;background:#350a0dbb;z-index:1}.menu #big,.over #big,.tale #big{display:none}#big[aria-pressed=true] .off,#big[aria-pressed=false] .on{display:none}
+.tale{background:#000}.tale header{display:none}.tale main{position:fixed;inset:0;max-width:none;padding:0;gap:0;display:flex;flex-direction:column;background:#000}
+.tale #table{flex:1;display:flex;flex-direction:column;justify-content:center}.tale #reel{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 4px 16px;color:#d9cdb4;margin-bottom:auto}#reel button{flex:none;border:0;font-size:22px;width:44px;padding:0}
+.tale .strip{display:block;flex:none;height:38px;background:#0b0b0b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='38'%3E%3Crect x='7' y='9' width='16' height='20' rx='4' fill='%23f1e8d2'/%3E%3C/svg%3E") repeat-x 50% 0;border:solid #2a2622;border-width:1px 0}
+.tale #picture{flex:none;align-self:center;overflow:hidden;width:min(100%,calc((100vh - 232px)*1.057));width:min(100%,calc((100svh - 232px)*1.057));aspect-ratio:1.057}.tale .strip:last-child{margin-bottom:auto}
+.tale #board{width:100%;height:100%;max-height:none;transition:filter .45s}.reading #board{filter:blur(6px) brightness(.5)}.tale .unit{transition-duration:1.4s;cursor:default}
+#story{position:absolute;inset:0;margin:0;padding:0 7%;display:grid;place-content:center;text-align:center;text-wrap:balance;font:600 clamp(25px,4.4vmin,42px)/1.25 var(--serif);color:#fff6e0;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .45s;pointer-events:none}.reading #story{opacity:1}
+.tale #panel{flex:none;width:100%;max-width:600px;margin:0 auto;padding:12px 12px 16px;overflow:visible}.film{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px}.film button{min-height:54px;white-space:nowrap;padding:4px}.film .gold{font-size:21px}
+#pen{position:absolute;width:118px;height:110px;bottom:74px;right:calc(50% - min(50%,300px) + 62px);pointer-events:none;z-index:2;overflow:visible;fill:none;stroke:#ffe9a8;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #000);animation:nudge 1.3s 2.6s infinite alternate ease-in-out}
+#pen path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s .9s forwards}#pen path:nth-child(2){stroke-width:2.500;animation-delay:1.7s;animation-duration:.3s}#pen path:nth-child(3){animation-delay:1.9s;animation-duration:.4s}@keyframes draw{to{stroke-dashoffset:0}}@keyframes nudge{to{transform:translate(4px,7px)}}
+/* a phone held sideways: the buttons of the film go to the right */
+@media(max-height:500px) and (min-aspect-ratio:1/1){.tale main{flex-direction:row}.tale #reel{position:absolute;right:0;top:0;width:150px;padding:4px 4px 0 10px;font-size:14px;z-index:1}.tale .strip{height:28px;background-size:22px 28px}.tale #picture{width:calc((100vh - 56px)*1.057);width:calc((100svh - 56px)*1.057)}#story{font-size:25px}
+  .tale #panel{width:150px;margin:0;padding:60px 10px 10px;display:flex;flex-direction:column;justify-content:flex-end}.film{grid-template-columns:1fr}.film .gold{order:-1}#pen{right:64px;bottom:182px;width:96px;height:90px}}
+/* the map in full screen */
+.big header{display:none}.big main{position:fixed;inset:0;max-width:none;padding:0;gap:0;display:flex;flex-direction:column;background:var(--bg)}.big #table{flex:1}.big #picture{overflow:hidden;display:block;background:#2f1a0a}.big #board{position:absolute;left:0;top:0;max-width:none!important;max-height:none!important;touch-action:none;cursor:grab}.big #board.glide{transition:transform .35s}
+.big #panel{flex:none;padding:6px 10px 8px;gap:6px}.big #panel>:not(.actions):not(#unit){display:none}.big #big{top:8px;right:8px;width:44px;min-height:44px}.big #zoom{display:grid;gap:6px;position:absolute;right:8px;bottom:8px;z-index:1}#zoom button{width:44px;padding:0;font-size:24px;background:#350a0dcc}
+.big #pill{display:flex;flex-wrap:wrap;gap:0 12px;position:absolute;left:8px;top:8px;max-width:calc(100% - 70px);padding:4px 10px;border-radius:6px;background:#350a0dcc;font-size:15px;line-height:1.3;pointer-events:none;z-index:1}#pill b{color:var(--gold)}
+@media(min-aspect-ratio:1/1){.big main{flex-direction:row}.big #panel{width:360px;overflow-y:auto;gap:12px;padding:10px 12px}.big .chosen .edge{font-size:13px;gap:4px}.big #panel>.turn{display:flex!important}.big #panel>p,.big #panel>.brief,.big #panel>.combat{display:grid!important}}
 .unit.ready .ring{display:block;stroke-opacity:.75}.unit.selected .ring{display:block;stroke:#fff;stroke-width:5}
 .unit.target .ring{display:block;stroke:#ff4b2e;stroke-width:4;stroke-dasharray:9 5}.unit.aimed .ring{stroke-dasharray:none;stroke-width:6}
 .shake{animation:shake .32s}@keyframes shake{25%{translate:-6px 2px}60%{translate:6px -2px}}
@@ -67,13 +86,13 @@ dialog::backdrop{background:#1d0506cc}dialog h2{font-size:28px;margin-bottom:12p
   html,body{height:auto}body{min-height:100%}
   header{padding:8px 14px}h1{font-size:25px}nav{gap:6px}nav button,header a{font-size:15px;padding:4px 8px}
   header #armies{order:3;flex-basis:100%;max-width:none}.menu #board{max-height:30vh;max-height:30svh}.page0 #table,.page2 #table{display:none}.menu aside{padding-bottom:84px}.steps{position:fixed;inset:auto 0 0;padding:10px 16px 12px;background:var(--bg2);border-top:1px solid var(--line)}
-  #story{font-size:16px;padding:6px 10px}.hint b{font-size:17px}.duel{font-size:15px}.duel .verdict{font-size:16px}
+  .hint b{font-size:17px}.duel{font-size:15px}.duel .verdict{font-size:16px}
   /* while playing, everything fits in one screen: the turn replaces the title, and the board takes what is left */
   .playing h1,.over h1,.turn{display:none}.playing #turn,.over #turn{display:flex}#turn h2{font-size:20px;white-space:nowrap}#turn small{font-size:14px}#turn .left{font-size:16px}
   .playing header,.over header{padding:4px 12px;gap:4px 10px}.playing main,.over main{padding-top:4px;gap:6px}.playing aside,.over aside{gap:8px}
   .side small{font-size:13px}.side b{font-size:15px}.side{gap:2px}.squares i{height:10px}
   main{grid-template-columns:minmax(0,1fr);padding:6px 6px 24px;gap:10px}
-  #board{height:auto;max-height:74vh}.playing #board,.over #board{max-height:calc(100vh - 286px);max-height:calc(100svh - 286px)}aside{padding:0 10px;overflow:visible}
+  #board{height:auto;max-height:74vh}.big aside{overflow:visible}.playing #board,.over #board{max-height:calc(100vh - 286px);max-height:calc(100svh - 286px)}aside{padding:0 10px;overflow:visible}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.loss{animation:none}}
 @media(max-width:420px){h1{font-size:20px}header{gap:10px}}

@@ -1,6 +1,6 @@
 /* The rules alone. No access to the page, so node can test them.
    Side 0 starts at the bottom of the board and moves up; side 1 starts at the top. */
-const COLS=9, ROWS=12, CELLS=COLS*ROWS, NIGHTFALL=15;
+const COLS=13, ROWS=14, CELLS=COLS*ROWS, NIGHTFALL=15;
 
 /* Nothing is left to chance: the same attack always gives the same result.
    men: how many · armour, kit (weapons), morale, stamina: from 0 to 100, all worn down by fighting
@@ -69,20 +69,22 @@ const TERRAINS={'.':'Plain',h:'Hill',H:'High hill',f:'Wood',F:'Wooded hill',r:'R
 const LEVEL={h:1,F:1,K:1,H:2,M:3}, WOODS='fF', CLOSED='wvrM', STAKES='kK';
 
 const col=i=>i%COLS, row=i=>Math.floor(i/COLS), cellAt=(c,r)=>c<0||r<0||c>=COLS||r>=ROWS?-1:r*COLS+c;
+/* rows 0, 2, 4… stand half a cell to the right of the others */
+const half=r=>1-Math.abs(r)%2;
 /* left, right, up-left, up-right, down-left, down-right */
 const ADJACENT=[...Array(CELLS).keys()].map(i=>{
-  const c=col(i),r=row(i),k=r%2;
+  const c=col(i),r=row(i),k=half(r);
   return [[c-1,r],[c+1,r],[c-1+k,r-1],[c+k,r-1],[c-1+k,r+1],[c+k,r+1]].map(p=>cellAt(...p));
 });
 const neighbours=i=>ADJACENT[i].filter(j=>j>=0);
-const cube=i=>{const r=row(i),q=col(i)-(r-(r&1))/2;return [q,r];};
+const cube=i=>{const r=row(i),q=col(i)-(r+(r&1))/2;return [q,r];};
 const DISTANCES=Uint8Array.from({length:CELLS*CELLS},(_,n)=>{const [q,r]=cube(Math.floor(n/CELLS)),[s,t]=cube(n%CELLS);return (Math.abs(q-s)+Math.abs(r-t)+Math.abs(q+r-s-t))/2;});
 const dist=(a,b)=>DISTANCES[a*CELLS+b];
 
 const LETTERS={L:'legion',P:'punic',W:'warrior',V:'velite',A:'archer',s:'slinger',C:'cavalry',E:'elephant',G:'general',
   S:'spearman',F:'foot',R:'rider',H:'horsebow',K:'knight',B:'longbow',X:'wall',O:'hoplite',I:'phalanx',Q:'persian',
   J:'militia',M:'manatarms',U:'crossbow',N:'lighthorse',Y:'companion',Z:'cataphract',D:'mamluk',T:'chariot'};
-const campOf=(B,c)=>B.camps?.[c]??(c?4:CELLS-5);
+const campOf=(B,c)=>B.camps?.[c]??(c?cellAt(6,1):cellAt(6,ROWS-2));
 /* the difficulty is the morale of the computer's army. Two players, and the tests, play level 1 */
 const LEVELS=[{name:'Easy',morale:.65},{name:'Normal',morale:1},{name:'Hard',morale:1.35}];
 function setLevel(E,n,c){
@@ -96,7 +98,7 @@ function newGame(k){
   for(const [t,c,x,y] of B.hidden||[]) place(E,t,c,cellAt(x,y)).w=1;
   for(const u of E.u){
     if(B.weary) u.stamina-=B.weary[u.c];
-    if(B.weakWings===u.c&&u.t!=='general'&&(col(u.p)<2||col(u.p)>6)) u.morale=u.max.morale-=25;
+    if(B.weakWings===u.c&&u.t!=='general'&&(col(u.p)<4||col(u.p)>8)) u.morale=u.max.morale-=25;
   }
   E.full=[0,1].map(c=>armyForce(E,c).worth);
   return E;
@@ -130,7 +132,7 @@ const unitAt=(E,i)=>E.u.find(u=>u.p===i);
 /* ---- sight ----
    On open ground everybody sees everybody. Woods and hills hide what is behind them, unless you or the target stand higher.
    Troops inside a wood are seen from the next cell only, or from two cells by someone standing higher. */
-const middle=i=>[col(i)+(row(i)%2)/2,row(i)*Math.sqrt(3)/2], SIGHT={};
+const middle=i=>[col(i)+half(row(i))/2,row(i)*Math.sqrt(3)/2], SIGHT={};
 function sightMap(k){
   const map=BATTLES[k].map.join(''); if(SIGHT[map]) return SIGHT[map];
   const lev=[...map].map(x=>LEVEL[x]||0), top=[...map].map((x,i)=>lev[i]+(WOODS.includes(x)?1:0)), T=new Uint8Array(CELLS*CELLS);

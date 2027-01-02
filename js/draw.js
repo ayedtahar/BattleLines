@@ -3,7 +3,7 @@ const R=50, W=R*Math.sqrt(3), VB=[-24,-46,W*(COLS+.5)+48,R*1.5*(ROWS-1)+2*R+76];
 /* the board can be turned round, so that the player's army is always at the bottom. spot: where a cell of the map stands on the screen, and the reverse */
 let turned=false;
 const spot=i=>turned?CELLS-1-i:i;
-const cellPlace=i=>[W*(col(i)+.5+(row(i)%2)/2),R*1.5*row(i)+R], xy=i=>cellPlace(spot(i));
+const cellPlace=i=>[W*(col(i)+.5+half(row(i))/2),R*1.5*row(i)+R], xy=i=>cellPlace(spot(i));
 const HEXA=[...Array(6).keys()].map(k=>{const a=Math.PI/3*k+Math.PI/6;return [Math.cos(a),Math.sin(a)];});
 const hexagon=([x,y],k=1)=>HEXA.map(([a,b])=>`${(x+a*R*k).toFixed(1)},${(y+b*R*k).toFixed(1)}`).join(' '), hexa=(i,k)=>hexagon(xy(i),k);
 const seeded=s=>()=>{s=(s*16807)%2147483647;return s/2147483647;};
@@ -88,7 +88,7 @@ function terrain(k){
   const blob=(cells,levels)=>{
     if(!cells.length) return;
     const pts=cells.map(xy), near=(p,q)=>p!==q&&Math.hypot(p[0]-q[0],p[1]-q[1])<W*1.05, inside=pts.length;
-    for(let r=-1;r<=ROWS;r++) for(let c=-1;c<=COLS;c++) if(r<0||c<0||r===ROWS||c===COLS){const q=[W*(c+.5+(Math.abs(r)%2)/2),R*1.5*r+R];if(pts.slice(0,inside).some(p=>near(p,q))) pts.push(q);}
+    for(let r=-1;r<=ROWS;r++) for(let c=-1;c<=COLS;c++) if(r<0||c<0||r===ROWS||c===COLS){const q=[W*(c+.5+half(r)/2),R*1.5*r+R];if(pts.slice(0,inside).some(p=>near(p,q))) pts.push(q);}
     levels.forEach(([m,c,dy])=>{
       const links=[], faces=[];
       pts.forEach((p,i)=>pts.forEach((q,j)=>{if(j>i&&near(p,q)){links.push([p,q]);pts.forEach((o,k)=>{if(k>j&&near(p,o)&&near(q,o)) faces.push([p,q,o]);});}}));
