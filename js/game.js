@@ -1,6 +1,6 @@
 /* Interface, turn flow, saved game. */
-const $=i=>document.getElementById(i), SAVE_KEY='battlelines-6';
-let E, selected=null, target=null, undoStack=[], logLines=[], lastFight=null, menu=true, twoPlayers=false, busy=false, gameId=0, cursor=cellAt(6,ROWS-2), choice='marathon', handover=false, me=0, skill=1, tale=null, page=0, big=false;
+const $=i=>document.getElementById(i), SAVE_KEY='battlelines-7';
+let E, selected=null, target=null, undoStack=[], logLines=[], lastFight=null, menu=true, twoPlayers=false, busy=false, gameId=0, cursor=cellAt(7,ROWS-3), choice='marathon', handover=false, me=0, skill=1, tale=null, page=0, big=false;
 const unitById=id=>E.u.find(u=>u.id===id), humanTurn=()=>!tale&&!busy&&!handover&&!E.over&&!menu&&(twoPlayers||E.side===me);
 /* the side whose eyes the board shows, and the side on the left in every list */
 const eyes=()=>twoPlayers?menu?0:E.side:me, mine=()=>twoPlayers?0:me, both=()=>[mine(),1-mine()];
@@ -25,7 +25,8 @@ function build(){
   turned=!twoPlayers&&me===1;
   const B=BATTLES[E.b], [x,y,w,h]=VB, r=document.documentElement;
   r.querySelector('#colors').textContent=B.colors.map(([e,o,k],c)=>`.c${c}{--e:${e};--o:${o};--k:${k}}`).join('');
-  $('board').setAttribute('viewBox',VB.join(' '));
+  const edge=tale?18:0; /* the film does not show the wooden frame */
+  $('board').setAttribute('viewBox',[x+edge,y+edge,w-2*edge,h-2*edge].join(' ')); r.style.setProperty('--ground',B.ground[0]); home();
   $('board').innerHTML=`<defs>${SYMBOLS}${SLINGER}<clipPath id="field"><rect x="${x+14}" y="${y+14}" width="${w-28}" height="${h-28}" rx="6"/></clipPath>
     <linearGradient id="wood" x2="1" y2="1"><stop stop-color="#94602f"/><stop offset="1" stop-color="#5d3617"/></linearGradient></defs>
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="url(#wood)"/><rect x="${x+11}" y="${y+11}" width="${w-22}" height="${h-22}" rx="8" fill="#2f1a0a"/>
@@ -64,11 +65,11 @@ function render(){
     g.setAttribute('class','unit c'+v.c+(mine&&!able?' spent':'')+(able&&canPlay?' ready':'')+(v.id===selected?' selected':'')+(shot.includes(v.id)?' target':'')+(v.id===target?' aimed':''));
   }
   [...G.children].forEach(g=>{if(!seen.has(g.id)) g.remove();});
-  if(big&&(menu||tale||E.over)) setBig(false);
+  if(menu||tale||E.over){setBig(false);home();}
   document.body.className=menu?'menu page'+page:tale?'tale'+(tale.phase==='text'?' reading':''):E.over?'over':'playing'+(big?' big':'');
   $('armies').innerHTML=menu||tale?'':armies(); $('turn').innerHTML=menu||tale?'':turnInfo();
   $('panel').innerHTML=menu?menuView():tale?taleView():E.over?endView():turnView(u);
-  $('story').hidden=!tale; $('pen').toggleAttribute('hidden',!tale||tale.n>0);
+  $('story').hidden=!tale; $('pen').hidden=!tale||tale.n>0;
   if(tale){$('story').textContent=HISTORY[E.b][tale.n][0];$('reel').firstChild.textContent=`${B.name}, ${B.date} · ${tale.n+1} / ${HISTORY[E.b].length}`;}
   $('pill').innerHTML=big?`<b>Turn ${E.turn}</b>${both().map(c=>`<span>${B.peoples[c]} ${E.morale[c]}/${E.heart[c]}</span>`).join('')}`:'';
   $('start').hidden=!handover; $('start').textContent=`▶ ${B.leaders[E.side]} is ready`;
@@ -190,18 +191,23 @@ function describe(e){
   return s+'.';
 }
 
-/* ---- full screen: the map takes all the room, and can be dragged and zoomed ---- */
+/* ---- zoom: two fingers make the map larger, one finger drags it. In full screen the map takes all the room ---- */
 const view={z:1,x:0,y:0}, fingers=new Map(); let dragged=false;
+/* the room for the map, the size of the map when view.z is 1, and the smallest zoom */
+function frame(){const b=$('board'), p=$('picture');return big?{w:p.clientWidth,h:p.clientHeight,W:VB[2],H:VB[3],least:Math.min(p.clientWidth/VB[2],p.clientHeight/VB[3]),x0:0,y0:0}
+  :{w:b.clientWidth,h:b.clientHeight,W:b.clientWidth,H:b.clientHeight,least:1,x0:(p.clientWidth-b.clientWidth)/2,y0:(p.clientHeight-b.clientHeight)/2};}
 function fit(glide=false){
-  const b=$('board'); b.classList.toggle('glide',glide); if(!big){b.style.cssText='';return;}
-  const {clientWidth:w,clientHeight:h}=$('picture'), least=Math.min(w/VB[2],h/VB[3]), keep=(x,all,size,a,z)=>size<all-1?(all-size)/2:Math.max(all-size-z,Math.min(a,x));
-  view.z=Math.max(least,Math.min(least*4,view.z)); view.x=keep(view.x,w,VB[2]*view.z,0,60); view.y=keep(view.y,h,VB[3]*view.z,44,0);
-  b.style.width=VB[2]*view.z+'px'; b.style.height=VB[3]*view.z+'px'; b.style.transform=`translate(${view.x}px,${view.y}px)`;
+  const b=$('board'), {w,h,W,H,least}=frame(), keep=(x,all,size,a,z)=>size<all-1?(all-size)/2:Math.max(all-size-z,Math.min(a,x)), k=big?1:0;
+  view.z=Math.max(least,Math.min(least*4,view.z)); view.x=keep(view.x,w,W*view.z,0,60*k); view.y=keep(view.y,h,H*view.z,44*k,0);
+  b.classList.toggle('glide',glide); b.style.width=big?W*view.z+'px':''; b.style.height=big?H*view.z+'px':'';
+  b.style.transform=big?`translate(${view.x}px,${view.y}px)`:view.z>1.01?`translate(${view.x}px,${view.y}px) scale(${view.z})`:'';
 }
-function zoomAt(k,x=$('picture').clientWidth/2,y=$('picture').clientHeight/2){const z=view.z;view.z*=k;fit();const q=view.z/z;view.x=x-(x-view.x)*q;view.y=y-(y-view.y)*q;fit();}
+/* zooms around a point of the picture, its centre if none is given */
+function zoomAt(k,x=$('picture').clientWidth/2,y=$('picture').clientHeight/2){const z=view.z, {x0,y0}=frame();x-=x0;y-=y0;view.z*=k;fit();const q=view.z/z;view.x=x-(x-view.x)*q;view.y=y-(y-view.y)*q;fit();}
+function home(){if(!big){view.z=1;view.x=view.y=0;fit();}}
 /* brings a cell into view, when something happens there */
 function bring(i){
-  if(!big||i<0) return; const [a,b]=xy(i), {clientWidth:w,clientHeight:h}=$('picture'), x=(a-VB[0])*view.z+view.x, y=(b-VB[1])*view.z+view.y;
+  if(i<0||(!big&&view.z<1.01)) return; const [a,b]=xy(i), {w,h,W}=frame(), k=W*view.z/VB[2], x=(a-VB[0])*k+view.x, y=(b-VB[1])*k+view.y;
   if(x<40||y<40||x>w-40||y>h-40){view.x+=w/2-x;view.y+=h/2-y;fit(true);}
 }
 function setBig(on){
@@ -209,7 +215,7 @@ function setBig(on){
   if(on){document.documentElement.requestFullscreen?.().catch(()=>{});render();
     /* it opens as large as the height of the screen, on the player's own army */
     const {clientWidth:w,clientHeight:h}=$('picture');view.z=Math.min(Math.max(w/VB[2],h/VB[3]),Math.min(w/VB[2],h/VB[3])*1.9);view.x=(w-VB[2]*view.z)/2;view.y=-1e6;}
-  else if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  else{if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});home();}
   fit();
 }
 
@@ -316,20 +322,41 @@ const ACTIONS={
 };
 function openMenu(){gameId++;tale=null;busy=handover=false;menu=true;page=0;selected=target=lastFight=null;undoStack=[];choice=E.b;E=fresh(choice);logLines=[];build();render();}
 
+/* ---- the papyrus: each stroke is [path, width of the nib, time]. The nib is held at a slant, as scribes did, so a stroke is thick one way and thin the other ---- */
+const STROKES=[
+  ['M30 30l4-3 4 4-1 17 4 3',5,.16],['M37 33q7-7 11-3l-1 18 4 3',5,.2],['M58 40l10-6q0-6-5-5-7 4-6 13 1 8 6 8 4-1 7-5',5,.28],['M74 30l5 0 9 19 5 1',5,.16],['M91 30q-9 8-15 20',3,.14],['M102 21l-2 24q1 6 9 3',5,.18],['M95 30l14-2',4,.1], /* next */
+  ['M28 60q22-6 44-1t40-4',2.500,.22],['M34 64q30-4 52-1',1.200,.14], /* two lines under the word */
+  ['M17 77C45 68 84 70 104 84',1,.2], /* a first try, too light */
+  ['M16 80C40 70 78 70 99 84C118 98 110 116 96 108S104 84 122 104Q131 117 134 142',5,.75],['M20 83C44 73 76 74 97 88',2.500,.25], /* the shaft, then once more */
+  ['M134 143Q125 137 117 125',5,.16],['M135 143Q140 132 149 122',5,.16],['M120 131Q127 138 134 145',3,.1],['M147 128Q140 136 135 145',3,.1], /* the head */
+  ['M17 80l-8-9',3.500,.07],['M23 78l-8-9',3.500,.07],['M29 76l-8-9',3.500,.07],['M17 81l-5 9',3.500,.07],['M23 79l-5 9',3.500,.07],['M29 77l-5 9',3.500,.07], /* the feathers */
+  ['M40 100l0 18',3.500,.08],['M32 107l16-1',3.500,.08],['M60 98q-9 6 0 11t-2 11',3,.16],['M76 104l3 3',4.500,.05],['M84 104l3 3',4.500,.05],['M80 112l3 3',4.500,.05], /* signs in the margin */
+];
+(()=>{
+  const any=seeded(77), n=(a,b)=>a+(b-a)*any(), edge=[]; /* a torn sheet */
+  for(let x=6;x<154;x+=n(5,11)) edge.push([x,n(5,10)]); for(let y=8;y<138;y+=n(5,10)) edge.push([n(152,158),y]); for(let x=154;x>8;x-=n(4,9)) edge.push([x,n(138,147)]); for(let y=138;y>10;y-=n(5,10)) edge.push([n(3,8),y]);
+  const sheet='M'+edge.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z'; let t=1.1;
+  const fibres=[...Array(46)].map((_,i)=>{const y=6+i*3;return `<path d="M4 ${y+n(-1,1)}Q80 ${y+n(-2,2)} 158 ${y+n(-1,1)}" stroke="${any()<.5?'#fff3cf':'#7d5620'}" stroke-opacity="${n(.1,.34).toFixed(2)}" stroke-width="${n(.5,1.500).toFixed(1)}"/>`;}).join('')+[...Array(30)].map((_,i)=>`<path d="M${6+i*5+n(-1,1)} 4V148" stroke="#7d5620" stroke-opacity="${n(.04,.17).toFixed(2)}" stroke-width="1"/>`).join('');
+  const ink=STROKES.map(([d,nib,time],k)=>{const copies=Math.max(1,Math.round(nib/.8)), g=`<g style="--d:${t.toFixed(2)}s;--t:${time}s"${nib===1?' opacity=".45"':''}>${[...Array(copies)].map((_,i)=>{const o=i*.8-nib/2;return `<path pathLength="1" d="${d}" transform="translate(${(o*.77).toFixed(2)} ${(-o*.64).toFixed(2)})"/>`;}).join('')}</g>`;t+=time+(k===6||k===8||k===9?.22:.05);return g;}).join('');
+  const blots=[[66,86,1.800],[70,90,.9],[112,62,1.300],[140,36,2.200],[144,41,1],[98,128,1.400]].map(([x,y,r],i)=>`<circle class="blot" cx="${x}" cy="${y}" r="${r}" fill="#2b1507" style="--d:${(1.6+i*.5).toFixed(1)}s"/>`).join('');
+  $('pen').innerHTML=`<svg viewBox="0 0 162 152"><defs><clipPath id="torn"><path d="${sheet}"/></clipPath><radialGradient id="old" r=".72"><stop offset=".45" stop-color="#ecd7a0"/><stop offset=".8" stop-color="#d5b473"/><stop offset="1" stop-color="#94662c"/></radialGradient></defs>
+    <path d="${sheet}" fill="url(#old)"/><g clip-path="url(#torn)" fill="none">${fibres}<ellipse cx="128" cy="26" rx="26" ry="17" fill="#8a5a20" fill-opacity=".16"/><ellipse cx="22" cy="130" rx="24" ry="15" fill="#8a5a20" fill-opacity=".2"/><path d="${sheet}" stroke="#4f2f0e" stroke-opacity=".55" stroke-width="3.500"/></g><g class="ink">${ink}</g>${blots}</svg>`;
+})();
+
 /* ---- events ---- */
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled){const {a,v}=b.dataset;ACTIONS[a](v);$('panel').querySelector(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`)?.focus({preventScroll:true});}});
 $('board').addEventListener('click',e=>{
   if(dragged) return;
-  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('board').getScreenCTM().inverse()); let m=-1,d=R*R;
+  const q=$('board').getBoundingClientRect(), k=Math.min(q.width/VB[2],q.height/VB[3]), p={x:(e.clientX-q.left-q.width/2)/k+VB[0]+VB[2]/2,y:(e.clientY-q.top-q.height/2)/k+VB[1]+VB[3]/2}; let m=-1,d=R*R;
   for(let i=0;i<CELLS;i++){const [x,y]=xy(i),q=(x-p.x)**2+(y-p.y)**2;if(q<d){d=q;m=i;}} if(m>=0) tapCell(m);
 });
 $('big').onclick=()=>{setBig(!big);render();}; $('reel-close').onclick=closeTale;
 $('zoom').addEventListener('click',e=>{if(e.target.dataset.z) zoomAt(+e.target.dataset.z);});
 addEventListener('resize',()=>fit()); document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&big){setBig(false);render();}else fit();});
-$('picture').addEventListener('wheel',e=>{if(!big) return;e.preventDefault();const q=$('picture').getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-q.left,e.clientY-q.top);},{passive:false});
+$('picture').addEventListener('wheel',e=>{if(!big&&!e.ctrlKey) return;e.preventDefault();const q=$('picture').getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-q.left,e.clientY-q.top);},{passive:false});
 $('board').addEventListener('pointerdown',e=>{if(!fingers.size) dragged=false;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});});
 addEventListener('pointermove',e=>{
-  const f=fingers.get(e.pointerId); if(!big||!f) return;
+  const f=fingers.get(e.pointerId); if(!f||document.body.className.slice(0,7)!=='playing'||(!big&&view.z<1.01&&fingers.size<2)) return;
   const q=$('picture').getBoundingClientRect(), other=[...fingers].find(([id])=>id!==e.pointerId)?.[1], far=()=>Math.hypot(f.x-other.x,f.y-other.y), was=other&&far();
   const dx=e.clientX-f.x, dy=e.clientY-f.y; if(!dragged&&!other&&Math.hypot(e.clientX-f.x0,e.clientY-f.y0)<9) return;
   dragged=true; f.x=e.clientX; f.y=e.clientY; view.x+=dx/(other?2:1); view.y+=dy/(other?2:1);
@@ -346,8 +373,8 @@ const showSound=()=>{$('sound').setAttribute('aria-pressed',soundOn);}; showSoun
 $('sound').onclick=()=>{setSound(!soundOn);showSound();};
 $('start').onclick=()=>{handover=false;render();announce(`${BATTLES[E.b].leaders[E.side]} to play`,900);}; $('menu-open').onclick=openMenu; $('rules-open').onclick=()=>$('rules').showModal(); $('rules-close').onclick=()=>$('rules').close();
 $('rules-body').innerHTML=`<h3>The squares above the map</h3><p><b>Full squares</b> are the men still fighting. <b>Pale squares</b> are what their weapons, armour, courage and experience add. <b>Dark squares</b> are what has been lost. Both armies use the same scale, so you can compare them at a glance.</p><h3>How to win</h3><p>Break the enemy’s morale before yours breaks. Each unit that runs away costs one point. <b>If a general falls or flees, his army gives up at once and the battle is over.</b> Ending your turn on the enemy camp costs them one as well. On turn ${NIGHTFALL} night falls, and the army that kept more of its morale wins.</p>
-<h3>Giving orders</h3><ul><li>On your turn, <b>each of your units can move once, then attack once</b>. A gold ring means that it can still do something. Then tap “End turn”.</li><li>The difficulty changes the morale of the computer’s army, and nothing else: a third less on Easy, a third more on Hard.</li><li>The “Line” buttons, next to Undo, move all the line infantry standing side by side by one cell. Each of them can then attack.</li><li>A unit stops when it meets an enemy, when it climbs, and when it enters a wood or mud. Units can pass through friends. Nobody crosses a river, a lake, a ravine or a high mountain. The only way over a river is a bridge.</li></ul>
-<h3>The numbers of a unit</h3><ul><li>There is no luck in this game. The same attack always gives the same result, and you see it before you attack.</li><li><b>Men</b>: fewer men, weaker attack. The cream bar on each block. Each army is as large as historians think it was, so a unit does not stand for the same number of men on both sides. The larger army has <b>deeper ranks</b>: its attacks are stronger, up to ${DEEPER}%.</li><li><b>Morale</b>: courage. The green bar on each block, red when it is nearly gone.</li><li><b>Armour</b> stops part of every blow. <b>Weapons</b> give the force of the attack. Both wear out as they are used.</li><li><b>Stamina</b>: spent by running, climbing and fighting.</li><li><b>Charge</b>: extra force for a unit that attacks after a run on open ground.</li><li>A unit <b>runs away</b> when its morale reaches 0, or when fewer than a quarter of its men are left. Its neighbours lose morale when they see it.</li></ul>
+<h3>Giving orders</h3><ul><li>On your turn, <b>each of your units can move once, then attack once</b>. A gold ring means that it can still do something. Then tap “End turn”.</li><li>The difficulty changes the morale of the computer’s army, and nothing else: a third less on Easy, a third more on Hard.</li><li>The “Line” buttons, next to Undo, move all the line infantry standing side by side by one cell. Each of them can then attack.</li><li>A unit stops when it meets an enemy. Climbing, woods and mud take 2 cells of its movement instead of 1. They take 3 for horses in a wood, and for heavy armour uphill or in mud. But a unit can always move by one cell. Units can pass through friends. Nobody crosses a river, a lake, a ravine or a high mountain. The only way over a river is a bridge.</li></ul>
+<h3>How far each unit moves</h3><p>Infantry in close ranks walks: 2 cells. Light infantry and archers: 3 or 4. Horses go further: 5 to 7, the lightest furthest of all. Horses that carry heavy armour are slower: knights 4, armoured cavalry 3. So are elephants: 3. A shield wall hardly moves: 1.</p><h3>The numbers of a unit</h3><ul><li>There is no luck in this game. The same attack always gives the same result, and you see it before you attack.</li><li><b>Men</b>: fewer men, weaker attack. The cream bar on each block. Each army is as large as historians think it was, so a unit does not stand for the same number of men on both sides. The larger army has <b>deeper ranks</b>: its attacks are stronger, up to ${DEEPER}%.</li><li><b>Morale</b>: courage. The green bar on each block, red when it is nearly gone.</li><li><b>Armour</b> stops part of every blow. <b>Weapons</b> give the force of the attack. Both wear out as they are used.</li><li><b>Stamina</b>: spent by running, climbing and fighting.</li><li><b>Charge</b>: extra force for a unit that attacks after a run on open ground.</li><li>A unit <b>runs away</b> when its morale reaches 0, or when fewer than a quarter of its men are left. Its neighbours lose morale when they see it.</li></ul>
 <h3>Fighting</h3><ul><li>Each weapon is good against some enemies and bad against others. Spears stop horses from the front. Swords get past spears. Axes break heavy armour. Javelins bring down elephants.</li><li><b>Front, side and back</b>: the small round compass on each block shows where it looks. From the side: +25%. From behind: +60%, and it cannot strike back. “From behind” means that you got past the line, into the ground the unit is defending.</li><li><b>Horsemen against spears and pikes</b>: from the front there is no charge, and the horses are hit first. From the side, some of the spears turn in time, unless another of your units already holds the enemy, or it is an ambush. So pin them first, then send the horsemen round.</li><li>A unit looks where it walks or strikes. At the end of its turn it turns towards the nearest enemy, but infantry in a line keeps the line until an enemy touches it.</li><li>A unit that loses ${SHOCK} morale in one attack falls back. With nowhere to go, it loses 15 more.</li><li>Otherwise it strikes back, with 30% less force. Nobody strikes back at shooters.</li></ul>
 <h3>Shooting</h3><ul><li>Each kind of shooter has its own range: longbows 5 cells, bows, crossbows, slings and steppe horse archers 4, mamluks, Persian archers and light horse with javelins 3, javelins thrown on foot 2. The dashed red line shows it when you tap a unit.</li><li>Beyond 2 cells, each cell takes 10% off the force. Every volley uses up arrows, and so weapons.</li><li>Horse archers, light horse, slingers and skirmishers can <b>shoot, then move away</b>. Crossbowmen cannot shoot in a turn when they move.</li></ul>
 <h3>Experience</h3><ul><li>A unit that wins a fight earns a <b>chevron</b>, three at most. Troops who were already veterans on that day start with some. The attacker wins if the enemy runs or falls back. The defender wins if it holds and costs the attacker a larger share of his men.</li><li>Each chevron gives +${BONUS} morale and +${BONUS} stamina at once.</li><li>Veterans resist hard attacks, most of all when few of them are left. Each chevron saves ${STEADY*100}% of the morale they would lose, ${STEADY*200}% once half their men are gone. They also fight on longer before running: until 20%, 15%, then 10% of their men are left.</li></ul>

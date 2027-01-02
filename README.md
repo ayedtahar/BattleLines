@@ -47,11 +47,12 @@ The Muslim commanders are shown by their standard, never as a person.
 2. Your army is at the bottom. Tap one of your units.
 3. Tap a light cell to move, or an enemy ringed in red to attack. The game shows the exact result under the "Attack" button.
 4. Each unit can move once, then attack once, every turn. A gold ring means that it can still do something. Then tap "End turn". The buttons are right under the board.
-5. The button in the corner of the board shows it in full screen. Drag the map to move it. Pinch, or tap + and −, to zoom.
+5. Pinch the map with two fingers to zoom, then drag it. The button in the corner shows it in full screen, with + and − buttons.
 
 There is no luck: no dice, no draws. The same attack always gives the same result. Each unit has:
 
 - **Men**, **armour**, **weapons**, **morale** and **stamina**. Every attack wears them down, on both sides.
+- **Its own pace**. Infantry in close ranks moves 2 cells, archers 3, skirmishers 4. Horses move 5 to 7, the lightest furthest. Horses in heavy armour are slower: 3 or 4. Mud, woods and hills slow everyone down, and heavy armour most of all.
 - **A charge bonus**, for those who attack at a run.
 - **Strengths and weaknesses**. They are written in one line under the numbers of the unit you tap. Spears stop horses from the front. To break them with cavalry, pin them first, then ride round. Axes break heavy armour. Javelins bring down elephants.
 - **Experience**. A unit that wins a fight earns a chevron: more morale, more stamina, and it holds on longer when few men are left.
@@ -71,7 +72,7 @@ The ground decides a lot:
 - **Sight**: woods and hills hide troops. Dark cells are places nobody on your side can see.
 - **Ambush**: a unit that starts hidden hits harder, and the enemy cannot strike back.
 
-**What really happened.** When a battle is over, tap "Watch it on the map": the real battle is shown like an old film. Each scene starts with one short sentence, then the troops move. The next scene waits until you tap "Next". The moves are a summary, and the sentences say when the story is not certain.
+**What really happened.** When a battle is over, tap "Watch it on the map": the real battle is shown like a film, between two black bars. Each scene starts with one short sentence, then the troops move. The next scene waits until you tap "Next". The moves are a summary, and the sentences say when the story is not certain.
 
 The computer follows the same rules: it only knows what its own units can see. The difficulty only changes the morale of its army: a third less on Easy, a third more on Hard. The "Rules" button explains the rest.
 

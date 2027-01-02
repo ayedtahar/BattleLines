@@ -5,8 +5,8 @@ new Function('assert',src+`
   /* an empty plain; "ground" changes some of its cells: {'column,row': letter} */
   let maps=0; const plain=Array(ROWS).fill('.'.repeat(COLS));
   /* the small positions are written as on a board of 9 by 12, in the middle of the real one */
-  const at=(x,y)=>cellAt(x+2,y+1), line=i=>row(i)-1;
-  const on=(ground,...u)=>{const k='test'+maps++,map=plain.map(l=>[...l]);for(const c in ground){const [x,y]=c.split(',');map[+y+1][+x+2]=ground[c];}
+  const at=(x,y)=>cellAt(x+3,y+2), line=i=>row(i)-2;
+  const on=(ground,...u)=>{const k='test'+maps++,map=plain.map(l=>[...l]);for(const c in ground){const [x,y]=c.split(',');map[+y+2][+x+3]=ground[c];}
     BATTLES[k]={morale:[8,8],leaders:['',''],peoples:['',''],us:[],them:[],map:map.map(l=>l.join(''))};const E=newGame(k);for(const [t,c,x,y] of u) place(E,t,c,at(x,y));return E;};
   const REAL=Object.keys(BATTLES), field=(...u)=>on({},...u);
   let count=0; const why=(E,a,b)=>Object.fromEntries(blow(E,E.u[a],E.u[b]).mods);
@@ -23,7 +23,7 @@ new Function('assert',src+`
   test('an ambush adds force and forbids striking back',()=>{const E=on({'4,6':'f'},['warrior',0,4,6],['legion',1,4,3]);const u=E.u[0];assert(concealed(E,u));assert(move(E,u,at(4,4)));const e=attack(E,u,E.u[1]);assert(e.surprise&&!e.back&&e.mods.some(m=>m[0]==='Ambush'));assert(visible(E,u,1));});
   test('walking into a hidden enemy stops the move',()=>{const E=on({'4,4':'f'},['cavalry',0,4,8],['legion',1,4,4]);assert(reachable(E,E.u[0]).has(at(4,4)));const w=move(E,E.u[0],at(4,4));assert.equal(w.found.length,1);assert.equal(dist(E.u[0].p,at(4,4)),1);});
   test('climbing stops and tires a unit, heavy armour twice as much',()=>{for(const [t,n] of [['legion',10],['manatarms',20]]){const E=on({'3,6':'h','4,6':'h','5,6':'h','3,5':'h','4,5':'h','5,5':'h'},[t,0,4,7]);assert(!reachable(E,E.u[0]).has(at(4,5)));move(E,E.u[0],at(4,6));assert.equal(TYPES[t].stamina-E.u[0].stamina,n);}});
-  test('tired units strike with less force, exhausted ones move slower too',()=>{const E=field(['cavalry',0,4,5],['legion',1,4,4]);assert.deepEqual(why(E,0,1),{});E.u[0].stamina=30;assert.equal(why(E,0,1).Tired,-20);E.u[0].stamina=10;assert.equal(why(E,0,1).Exhausted,-40);assert.equal(speed(E.u[0]),3);});
+  test('tired units strike with less force, exhausted ones move slower too',()=>{const E=field(['cavalry',0,4,5],['legion',1,4,4]);assert.deepEqual(why(E,0,1),{});E.u[0].stamina=30;assert.equal(why(E,0,1).Tired,-20);E.u[0].stamina=10;assert.equal(why(E,0,1).Exhausted,-40);assert.equal(speed(E.u[0]),TYPES.cavalry.mv-1);});
   test('a quiet turn gives breath and courage back, except to the thirsty',()=>{for(const [thirst,s,m] of [[1,52,45],[0,40,40]]){const E=field(['legion',0,4,9],['legion',1,4,2]);BATTLES[E.b].thirst=thirst;E.u[0].stamina=E.u[0].morale=40;endTurn(E);assert.equal(E.u[0].stamina,s);assert.equal(E.u[0].morale,m);}});
   test('high ground: stronger downhill, weaker uphill, one cell more for bows',()=>{let E=on({'4,5':'h'},['legion',0,4,5],['legion',1,4,4]);assert(why(E,0,1)['Fighting downhill']>0);assert(why(E,1,0)['Target stands higher']<0);
     E=on({'4,8':'h'},['archer',0,4,8],['legion',1,4,3]);assert.equal(targets(E,E.u[0]).length,1);E=field(['archer',0,4,8],['legion',1,4,3]);assert.equal(targets(E,E.u[0]).length,0);});
@@ -32,6 +32,11 @@ new Function('assert',src+`
   test('the Karluks change sides at Talas',()=>{const E=newGame('talas'),n=E.u.filter(u=>u.c===0).length,k=E.u.filter(u=>u.t==='horsebow').length;for(let i=0;i<10;i++) endTurn(E);assert.equal(E.turn,6);assert.equal(E.u.filter(u=>u.c===0).length,n+k);});
   test('the computer only knows what it can see',()=>{const E=on({'4,6':'f'},['legion',0,4,6],['cavalry',1,4,2],['general',1,4,0]);assert.equal(known(E,1).u.length,2);});
   test('a unit moves no further than its speed',()=>{const E=field(['legion',0,4,5]);for(const [p,d] of reachable(E,E.u[0])) assert(d<=2&&dist(p,E.u[0].p)<=2);});
+  test('light horses go furthest, heavy armour slows a horse, and infantry in close ranks is slow',()=>{const mv=t=>TYPES[t].mv;for(const t in TYPES) if(TYPES[t].mounted&&!TYPES[t].heavy&&t!=='elephant') for(const w in TYPES){if(!TYPES[w].mounted) assert(mv(t)>mv(w),t+' '+w);if(TYPES[w].mounted&&TYPES[w].heavy) assert(mv(t)>mv(w),t+' '+w);}
+    assert(mv('lighthorse')>mv('cavalry')&&mv('knight')>mv('cataphract'));for(const t in TYPES) if(TYPES[t].line) assert(mv(t)<=2,t);});
+  test('mud, woods and climbing slow a unit down, but it can always move by one cell',()=>{const far=(t,g)=>{const c={};for(let x=-3;x<12;x++) for(let y=0;y<9;y++) c[x+','+y]=g;const E=on(c,[t,0,4,9]);return Math.max(...[...reachable(E,E.u[0]).keys()].map(p=>9-line(p)));};
+    assert.deepEqual(['general','lighthorse','cavalry','knight','manatarms','legion','wall'].map(t=>far(t,'m')),[3,4,3,2,1,1,1]);assert.deepEqual(['lighthorse','cavalry','velite','legion'].map(t=>far(t,'f')),[3,2,2,1]);
+    const E=on({'4,8':'h'},['cavalry',0,4,9]);assert(reachable(E,E.u[0]).has(at(4,6)));});
   test('a unit stops when it meets an enemy',()=>{const E=field(['cavalry',0,4,8],['legion',1,4,5]),r=reachable(E,E.u[0]);assert(!r.has(E.u[1].p));assert(!r.has(at(4,3)));});
   test('each unit moves once and attacks once per turn, and all of them can',()=>{const E=field(['legion',0,4,5],['legion',1,4,2]);move(E,E.u[0],at(4,3));assert.equal(reachable(E,E.u[0]).size,0);assert.equal(targets(E,E.u[0]).length,1);attack(E,E.u[0],E.u[1]);assert.equal(targets(E,E.u[0]).length,0);
     const F=newGame('cannae'),mine=F.u.filter(u=>u.c===0);let n=0;for(const u of mine){const r=reachable(F,u);if(r.size){assert(move(F,u,[...r.keys()][0]));n++;assert.equal(reachable(F,u).size,0);}}assert(n>12);endTurn(F);endTurn(F);assert(mine.filter(u=>reachable(F,u).size).length>12);});
@@ -58,7 +63,7 @@ new Function('assert',src+`
   test('nobody strikes back at shooters',()=>{const E=field(['archer',0,4,6],['legion',1,4,3]);assert(!attack(E,E.u[0],E.u[1]).back);});
   test('close ranks protect the front',()=>{const E=field(['legion',0,4,5],['legion',1,3,4],['legion',1,4,4],['legion',1,5,4]);assert.equal(why(E,0,2)['Close ranks'],-20);E.u[2].face=90;assert(!why(E,0,2)['Close ranks']);});
   test('when a general falls or flees, the battle is over at once',()=>{for(const [k,n,fled] of [['morale',1,true],['men',26,false]]){const E=field(['legion',0,4,5],['general',1,4,4],['legion',1,0,0]);E.u[1][k]=n;attack(E,E.u[0],E.u[1]);assert.equal(E.over.g,0);assert.equal(E.over.cause,'general');assert.equal(E.over.fled,fled);}});
-  test('nobody crosses a river, except by a bridge, nor a high mountain',()=>{const row5={};for(let x=-2;x<11;x++) row5[x+',5']=x===4?'g':'r';const E=on(row5,['cavalry',0,4,6],['cavalry',0,0,6]);assert(reachable(E,E.u[0]).has(at(4,5)));assert([...reachable(E,E.u[1]).keys()].every(p=>line(p)>5));const F=on({'4,6':'M'},['legion',0,4,7]);assert(!reachable(F,F.u[0]).has(at(4,6)));});
+  test('nobody crosses a river, except by a bridge, nor a high mountain',()=>{const row5={};for(let x=-3;x<12;x++) row5[x+',5']=x===4?'g':'r';const E=on(row5,['cavalry',0,4,6],['cavalry',0,-3,6]);assert(reachable(E,E.u[0]).has(at(4,5)));assert([...reachable(E,E.u[1]).keys()].every(p=>line(p)>5));const F=on({'4,6':'M'},['legion',0,4,7]);assert(!reachable(F,F.u[0]).has(at(4,6)));});
   test('on every battlefield the two armies can reach each other',()=>{for(const k of REAL){const E=newGame(k),seen=new Set([campOf(BATTLES[k],0)]);for(const p of seen) for(const j of neighbours(p)) if(!CLOSED.includes(ground(E,j))) seen.add(j);assert(E.u.every(u=>seen.has(u.p)),k);assert(seen.has(campOf(BATTLES[k],1)),k);}});
   test('each army is as large as it was, reserves included',()=>{for(const k of REAL){const E=newGame(k),B=BATTLES[k];assert(B.men,k);for(const c of [0,1]){
     for(const R of B.reinforcements||[]) if(R.c===c) for(const [t,x,y] of R.u) place(E,t,c,cellAt(x,y));
@@ -74,7 +79,7 @@ new Function('assert',src+`
     for(const [n,s] of H.entries()){const at=k+' '+(n+1);assert(s[0].length>=30&&s[0].length<=64&&!/[.!?] /.test(s[0]),at);for(const later of [false,true]) for(const o of s.slice(1).filter(o=>LATER.includes(o[1])===later)){if(!['join','back'].includes(o[1])) assert(cast(E,o[0]).length,at+' '+o[0]);playScene(E,[s[0],o],later);}
       assert.equal(new Set(E.u.map(u=>u.p)).size,E.u.length,at);assert(E.u.every(u=>u.p>=0&&!CLOSED.includes(ground(E,u.p))),at);}
     assert(E.u.length&&new Set(E.u.map(u=>u.c)).size===1,k);}
-    for(let n=0;n<=7;n++) assert(stage('pharsalus',n).u.every(u=>col(u.p)>2));});
+    for(let n=0;n<=7;n++) assert(stage('pharsalus',n).u.every(u=>col(u.p)>3));});
   test('the strong and weak points shown for each unit are true',()=>{
     const sum=(a,b,side,shot)=>match({t:a,armour:TYPES[a].armour},{t:b,armour:TYPES[b].armour},side,shot).reduce((n,[,x])=>n+x,0), A=t=>TYPES[t].armour;
     const strong={'spearmen':t=>sum(t,'spearman','front')>0,'when charging':t=>TYPES[t].charge>=40,'cavalry':t=>sum(t,'cavalry','front')>0,'cavalry in front':t=>sum(t,'cavalry','front')>0,'everyone in front':t=>['legion','cavalry','spearman'].every(v=>sum(t,v,'front')>0),

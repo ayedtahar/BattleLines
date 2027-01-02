@@ -1,6 +1,6 @@
 /* The rules alone. No access to the page, so node can test them.
    Side 0 starts at the bottom of the board and moves up; side 1 starts at the top. */
-const COLS=13, ROWS=14, CELLS=COLS*ROWS, NIGHTFALL=15;
+const COLS=15, ROWS=16, CELLS=COLS*ROWS, NIGHTFALL=15;
 
 /* Nothing is left to chance: the same attack always gives the same result.
    men: how many · armour, kit (weapons), morale, stamina: from 0 to 100, all worn down by fighting
@@ -12,7 +12,7 @@ const TYPES={
   legion:    {name:'Cohort',men:1000,armour:65,weapon:'sword',kit:80,morale:85,stamina:90,charge:10,mv:2,line:1,closeOrder:1,note:'Drilled professionals with short swords and large shields.'},
   punic:     {name:'African veterans',men:1000,armour:65,weapon:'sword',kit:80,morale:90,stamina:90,charge:10,mv:2,line:1,closeOrder:1,note:'Hannibal’s own men. They hold their ranks like a legion.'},
   hoplite:   {name:'Hoplites',men:1000,armour:70,weapon:'spear',kit:75,morale:85,stamina:75,charge:15,mv:2,line:1,closeOrder:1,note:'Bronze, long spears and overlapping shields.'},
-  phalanx:   {name:'Pike phalanx',men:1000,armour:50,weapon:'pike',kit:90,morale:85,stamina:80,charge:0,mv:1,line:1,closeOrder:1,note:'A hedge of long pikes. Unbeatable from the front on flat ground, helpless from behind.'},
+  phalanx:   {name:'Pike phalanx',men:1000,armour:50,weapon:'pike',kit:90,morale:85,stamina:80,charge:0,mv:2,line:1,closeOrder:1,note:'A hedge of long pikes. Unbeatable from the front on flat ground, helpless from behind.'},
   spearman:  {name:'Spearmen',men:1000,armour:50,weapon:'spear',kit:70,morale:70,stamina:80,charge:0,mv:2,line:1,closeOrder:1,note:'The backbone of most armies.'},
   foot:      {name:'Foot soldiers',men:1000,armour:40,weapon:'spear',kit:70,morale:80,stamina:95,charge:10,mv:2,line:1,closeOrder:1,note:'Light, quick to recover, and hard to discourage.'},
   militia:   {name:'Militia',men:1000,armour:25,weapon:'spear',kit:55,morale:55,stamina:75,charge:0,mv:2,line:1,closeOrder:1,note:'Willing but poorly trained. Good for holding a gap.'},
@@ -20,22 +20,22 @@ const TYPES={
   manatarms: {name:'Men-at-arms on foot',men:800,armour:90,weapon:'axe',kit:90,morale:85,stamina:70,charge:15,mv:2,line:1,heavy:1,note:'Knights fighting on foot in full armour. They are soon out of breath.'},
   warrior:   {name:'Warriors',men:1000,armour:25,weapon:'sword',kit:75,morale:75,stamina:85,charge:40,mv:2,line:1,note:'Terrible when they charge, fragile when you wait for them.'},
   persian:   {name:'Shield-bearers and archers',men:1000,armour:35,weapon:'bow',kit:70,morale:70,stamina:80,charge:0,mv:2,melee:.75,shoot:.5,range:3,line:1,note:'They shoot from behind tall wicker shields.'},
-  velite:    {name:'Skirmishers',men:600,armour:20,weapon:'javelin',kit:75,morale:60,stamina:100,charge:0,mv:3,melee:.45,shoot:.65,range:2,skirmish:1,note:'They throw javelins from two cells away, then slip back behind the line.'},
-  slinger:   {name:'Slingers',men:600,armour:10,weapon:'sling',kit:80,morale:65,stamina:100,charge:0,mv:3,melee:.4,shoot:.6,range:4,skirmish:1,note:'Trained from childhood. Their lead bullets fly as far as arrows.'},
-  archer:    {name:'Archers',men:600,armour:15,weapon:'bow',kit:80,morale:60,stamina:85,charge:0,mv:2,melee:.35,shoot:.65,range:4,note:'Dangerous from afar, lost as soon as they are caught.'},
-  longbow:   {name:'Longbowmen',men:800,armour:25,weapon:'longbow',kit:95,morale:80,stamina:90,charge:0,mv:2,melee:.6,shoot:.75,range:5,note:'Fast, powerful shooting, and they can fight hand to hand.'},
+  velite:    {name:'Skirmishers',men:600,armour:20,weapon:'javelin',kit:75,morale:60,stamina:100,charge:0,mv:4,melee:.45,shoot:.65,range:2,skirmish:1,note:'They throw javelins from two cells away, then slip back behind the line.'},
+  slinger:   {name:'Slingers',men:600,armour:10,weapon:'sling',kit:80,morale:65,stamina:100,charge:0,mv:4,melee:.4,shoot:.6,range:4,skirmish:1,note:'Trained from childhood. Their lead bullets fly as far as arrows.'},
+  archer:    {name:'Archers',men:600,armour:15,weapon:'bow',kit:80,morale:60,stamina:85,charge:0,mv:3,melee:.35,shoot:.65,range:4,note:'Dangerous from afar, lost as soon as they are caught.'},
+  longbow:   {name:'Longbowmen',men:800,armour:25,weapon:'longbow',kit:95,morale:80,stamina:90,charge:0,mv:3,melee:.6,shoot:.75,range:5,note:'Fast, powerful shooting, and they can fight hand to hand.'},
   crossbow:  {name:'Crossbowmen',men:600,armour:35,weapon:'crossbow',kit:85,morale:65,stamina:80,charge:0,mv:2,melee:.4,shoot:.85,range:4,still:1,note:'Bolts go through armour, but they cannot move and shoot in the same turn.'},
-  cavalry:   {name:'Cavalry',men:500,armour:50,weapon:'lance',kit:75,morale:75,stamina:80,charge:35,mv:4,mounted:1,note:'Made to go round the line and strike from the side or behind.'},
-  rider:     {name:'Riders',men:500,armour:45,weapon:'lance',kit:75,morale:85,stamina:90,charge:35,mv:4,mounted:1,note:'Fast horsemen with lances. Keep them together and choose the moment.'},
-  lighthorse:{name:'Light horse',men:500,armour:15,weapon:'javelin',kit:75,morale:70,stamina:100,charge:10,mv:5,melee:.6,shoot:.55,range:3,skirmish:1,mounted:1,note:'The fastest riders on the board. They gallop in, throw their javelins and ride away.'},
-  horsebow:  {name:'Horse archers',men:500,armour:25,weapon:'bow',kit:85,morale:75,stamina:95,charge:0,mv:4,melee:.45,shoot:.65,range:4,skirmish:1,mounted:1,note:'They shoot at the gallop, from far away, then ride off before anyone can catch them.'},
-  companion: {name:'Companion cavalry',men:500,armour:60,weapon:'lance',kit:90,morale:95,stamina:85,charge:55,mv:4,mounted:1,note:'Shock cavalry in a wedge. One good charge can end the battle.'},
-  knight:    {name:'Knights',men:500,armour:80,weapon:'lance',kit:90,morale:85,stamina:70,charge:60,mv:3,mounted:1,heavy:1,note:'The hardest charge of all, on open ground.'},
+  cavalry:   {name:'Cavalry',men:500,armour:50,weapon:'lance',kit:75,morale:75,stamina:80,charge:35,mv:5,mounted:1,note:'Made to go round the line and strike from the side or behind.'},
+  rider:     {name:'Riders',men:500,armour:45,weapon:'lance',kit:75,morale:85,stamina:90,charge:35,mv:6,mounted:1,note:'Fast horsemen with lances. Keep them together and choose the moment.'},
+  lighthorse:{name:'Light horse',men:500,armour:15,weapon:'javelin',kit:75,morale:70,stamina:100,charge:10,mv:7,melee:.6,shoot:.55,range:3,skirmish:1,mounted:1,note:'The fastest riders on the board. They gallop in, throw their javelins and ride away.'},
+  horsebow:  {name:'Horse archers',men:500,armour:25,weapon:'bow',kit:85,morale:75,stamina:95,charge:0,mv:6,melee:.45,shoot:.65,range:4,skirmish:1,mounted:1,note:'They shoot at the gallop, from far away, then ride off before anyone can catch them.'},
+  companion: {name:'Companion cavalry',men:500,armour:60,weapon:'lance',kit:90,morale:95,stamina:85,charge:55,mv:5,mounted:1,note:'Shock cavalry in a wedge. One good charge can end the battle.'},
+  knight:    {name:'Knights',men:500,armour:80,weapon:'lance',kit:90,morale:85,stamina:70,charge:60,mv:4,mounted:1,heavy:1,note:'The hardest charge of all, on open ground.'},
   cataphract:{name:'Armoured cavalry',men:500,armour:85,weapon:'lance',kit:85,morale:80,stamina:65,charge:45,mv:3,mounted:1,heavy:1,note:'Man and horse in armour. They hit hard, then need rest.'},
-  mamluk:    {name:'Mamluks',men:500,armour:65,weapon:'lance',kit:90,morale:95,stamina:90,charge:40,mv:4,shoot:.55,range:3,mounted:1,note:'Trained since childhood with bow and lance.'},
+  mamluk:    {name:'Mamluks',men:500,armour:65,weapon:'lance',kit:90,morale:95,stamina:90,charge:40,mv:5,shoot:.55,range:3,mounted:1,note:'Trained since childhood with bow and lance.'},
   elephant:  {name:'Elephants',men:20,armour:60,weapon:'tusks',kit:90,morale:60,stamina:75,charge:40,mv:3,mounted:1,note:'When driven back they panic and trample everyone next to them.'},
-  chariot:   {name:'Scythed chariots',men:50,armour:20,weapon:'blades',kit:90,morale:55,stamina:60,charge:70,mv:4,mounted:1,flat:1,note:'Blades on the wheels. They need flat ground and rarely come back.'},
-  general:   {name:'General',men:100,armour:75,weapon:'sword',kit:80,morale:100,stamina:100,charge:0,mv:4,melee:.6,mounted:1,note:'Units beside him fight better and keep their courage. If he falls, the battle is lost.'},
+  chariot:   {name:'Scythed chariots',men:50,armour:20,weapon:'blades',kit:90,morale:55,stamina:60,charge:70,mv:5,mounted:1,flat:1,note:'Blades on the wheels. They need flat ground and rarely come back.'},
+  general:   {name:'General',men:100,armour:75,weapon:'sword',kit:80,morale:100,stamina:100,charge:0,mv:5,melee:.6,mounted:1,note:'Units beside him fight better and keep their courage. If he falls, the battle is lost.'},
 };
 const WEAPONS={sword:'Swords',spear:'Spears',pike:'Pikes',axe:'Axes and polearms',javelin:'Javelins',sling:'Slings',bow:'Bows',longbow:'Longbows',crossbow:'Crossbows',lance:'Lances',tusks:'Tusks',blades:'Blades'};
 /* shown to the player: [good against, bad against] */
@@ -69,22 +69,22 @@ const TERRAINS={'.':'Plain',h:'Hill',H:'High hill',f:'Wood',F:'Wooded hill',r:'R
 const LEVEL={h:1,F:1,K:1,H:2,M:3}, WOODS='fF', CLOSED='wvrM', STAKES='kK';
 
 const col=i=>i%COLS, row=i=>Math.floor(i/COLS), cellAt=(c,r)=>c<0||r<0||c>=COLS||r>=ROWS?-1:r*COLS+c;
-/* rows 0, 2, 4… stand half a cell to the right of the others */
-const half=r=>1-Math.abs(r)%2;
+/* rows 1, 3, 5… stand half a cell to the right of the others */
+const half=r=>Math.abs(r)%2;
 /* left, right, up-left, up-right, down-left, down-right */
 const ADJACENT=[...Array(CELLS).keys()].map(i=>{
   const c=col(i),r=row(i),k=half(r);
   return [[c-1,r],[c+1,r],[c-1+k,r-1],[c+k,r-1],[c-1+k,r+1],[c+k,r+1]].map(p=>cellAt(...p));
 });
 const neighbours=i=>ADJACENT[i].filter(j=>j>=0);
-const cube=i=>{const r=row(i),q=col(i)-(r+(r&1))/2;return [q,r];};
+const cube=i=>{const r=row(i),q=col(i)-(r-(r&1))/2;return [q,r];};
 const DISTANCES=Uint8Array.from({length:CELLS*CELLS},(_,n)=>{const [q,r]=cube(Math.floor(n/CELLS)),[s,t]=cube(n%CELLS);return (Math.abs(q-s)+Math.abs(r-t)+Math.abs(q+r-s-t))/2;});
 const dist=(a,b)=>DISTANCES[a*CELLS+b];
 
 const LETTERS={L:'legion',P:'punic',W:'warrior',V:'velite',A:'archer',s:'slinger',C:'cavalry',E:'elephant',G:'general',
   S:'spearman',F:'foot',R:'rider',H:'horsebow',K:'knight',B:'longbow',X:'wall',O:'hoplite',I:'phalanx',Q:'persian',
   J:'militia',M:'manatarms',U:'crossbow',N:'lighthorse',Y:'companion',Z:'cataphract',D:'mamluk',T:'chariot'};
-const campOf=(B,c)=>B.camps?.[c]??(c?cellAt(6,1):cellAt(6,ROWS-2));
+const campOf=(B,c)=>B.camps?.[c]??(c?cellAt(7,2):cellAt(7,ROWS-3));
 /* the difficulty is the morale of the computer's army. Two players, and the tests, play level 1 */
 const LEVELS=[{name:'Easy',morale:.65},{name:'Normal',morale:1},{name:'Hard',morale:1.35}];
 function setLevel(E,n,c){
@@ -98,7 +98,7 @@ function newGame(k){
   for(const [t,c,x,y] of B.hidden||[]) place(E,t,c,cellAt(x,y)).w=1;
   for(const u of E.u){
     if(B.weary) u.stamina-=B.weary[u.c];
-    if(B.weakWings===u.c&&u.t!=='general'&&(col(u.p)<4||col(u.p)>8)) u.morale=u.max.morale-=25;
+    if(B.weakWings===u.c&&u.t!=='general'&&(col(u.p)<5||col(u.p)>9)) u.morale=u.max.morale-=25;
   }
   E.full=[0,1].map(c=>armyForce(E,c).worth);
   return E;
@@ -168,21 +168,24 @@ const reach=(E,t,de,p)=>TYPES[t].range?TYPES[t].range+(level(E,de)>level(E,p)?1:
 /* an army caught on the march is slower at first */
 const pace=(E,u)=>{const s=BATTLES[E.b].slow;return Math.max(1,speed(u)-(s&&s.c===u.c&&E.turn<=s.until?1:0));};
 
-/* reachable cells → [distance walked, cell before]. Enemies out of sight are not avoided: you walk into them. */
+/* what the next cell takes from the movement of a unit: open ground 1, a climb or a wood 2, mud 2, but 3 for horses in a wood and for heavy armour uphill or in mud */
+function toll(E,u,i,j){const T=TYPES[u.t], s=ground(E,j);return Math.max(1,level(E,j)>level(E,i)?T.heavy?3:2:0,'fF'.includes(s)?T.mounted?3:2:0,s==='m'?T.heavy?3:2:0);}
+/* reachable cells → [distance walked, cell before]. A unit with any movement left can always enter the next cell.
+   Enemies out of sight are not avoided: you walk into them. */
 function walk(E,u){
   const found=new Map();
   if(u.m||u.a===1) return found; /* a: 2 means that it has shot and may still ride or run away */
-  const mv=pace(E,u); let frontier=[[u.p,0]]; const done=new Map([[u.p,-1]]);
-  while(frontier.length){
-    const next=[];
-    for(const [i,d] of frontier) for(const j of neighbours(i)){
-      const s=ground(E,j);
-      if(done.has(j)||CLOSED.includes(s)||(TYPES[u.t].flat&&s!=='.')) continue;
+  const mv=pace(E,u), before=new Map([[u.p,-1]]), spent=new Map([[u.p,0]]), stages=Array.from({length:mv},()=>[]); stages[0].push([u.p,0]);
+  /* the cells are left in the order of the movement already spent */
+  for(let n=0;n<mv;n++) for(const [i,d] of stages[n]){
+    if(spent.get(i)!==n||(i!==u.p&&inContact(E,i,u.c))) continue;
+    for(const j of neighbours(i)){
+      const s=ground(E,j), all=Math.min(mv,n+toll(E,u,i,j));
+      if(all>=(spent.get(j)??99)||CLOSED.includes(s)||(TYPES[u.t].flat&&s!=='.')) continue;
       const x=unitAt(E,j); if(x&&x.c!==u.c&&visible(E,x,u.c)) continue;
-      done.set(j,i); if(!x||x.c!==u.c) found.set(j,[d+1,done]);
-      if(d+1<mv&&!'fmF'.includes(s)&&level(E,j)<=level(E,i)&&!inContact(E,j,u.c)) next.push([j,d+1]);
+      spent.set(j,all); before.set(j,i); if(!x||x.c!==u.c) found.set(j,[d+1,before]);
+      if(all<mv) stages[all].push([j,d+1]);
     }
-    frontier=next;
   }
   return found;
 }
